@@ -1,0 +1,51 @@
+canonical_product_id,standard_name,brand,variant,package_size,package_unit,category,base_unit,selling_price,procurement_cost,average_daily_demand,is_synthetic
+1001,Amul Taaza Milk 500 ml,Amul,Taaza Milk,500,ml,dairy,pack,32,27,8,true
+1002,Amul Gold Milk 500 ml,Amul,Gold Milk,500,ml,dairy,pack,35,29,6,true
+1003,Amul Taaza Milk 1000 ml,Amul,Taaza Milk,1000,ml,dairy,pack,62,53,5,true
+1004,Mother Dairy Toned Milk 500 ml,Mother Dairy,Toned Milk,500,ml,dairy,pack,31,26,5,true
+1005,Mother Dairy Full Cream Milk 1000 ml,Mother Dairy,Full Cream Milk,1000,ml,dairy,pack,68,58,3,true
+1006,India Gate Basmati Rice 1000 g,India Gate,Basmati Rice,1000,g,grains,pack,145,123,3,true
+1007,India Gate Classic Basmati Rice 5000 g,India Gate,Classic Basmati Rice,5000,g,grains,pack,620,535,1,true
+1008,Kohinoor Basmati Rice 1000 g,Kohinoor,Basmati Rice,1000,g,grains,pack,132,112,2,true
+1009,Daawat Rozana Basmati Rice 5000 g,Daawat,Rozana Basmati Rice,5000,g,grains,pack,455,390,1,true
+1010,Local Harvest Kolam Rice 1000 g,Local Harvest,Kolam Rice,1000,g,grains,pack,78,64,4,true
+1011,Aashirvaad Whole Wheat Atta 1000 g,Aashirvaad,Whole Wheat Atta,1000,g,flour,pack,68,57,3,true
+1012,Aashirvaad Whole Wheat Atta 5000 g,Aashirvaad,Whole Wheat Atta,5000,g,flour,pack,285,245,2,true
+1013,Pillsbury Chakki Fresh Atta 1000 g,Pillsbury,Chakki Fresh Atta,1000,g,flour,pack,72,60,2,true
+1014,Pillsbury Chakki Fresh Atta 5000 g,Pillsbury,Chakki Fresh Atta,5000,g,flour,pack,310,268,1,true
+1015,Local Harvest Whole Wheat Atta 5000 g,Local Harvest,Whole Wheat Atta,5000,g,flour,pack,230,195,2,true
+1016,Tata Sampann Toor Dal 1000 g,Tata Sampann,Toor Dal,1000,g,pulses,pack,185,157,2,true
+1017,Tata Sampann Chana Dal 1000 g,Tata Sampann,Chana Dal,1000,g,pulses,pack,112,94,2,true
+1018,Fortune Moong Dal 1000 g,Fortune,Moong Dal,1000,g,pulses,pack,138,116,2,true
+1019,Fortune Masoor Dal 1000 g,Fortune,Masoor Dal,1000,g,pulses,pack,108,91,2,true
+1020,Local Harvest Toor Dal 1000 g,Local Harvest,Toor Dal,1000,g,pulses,pack,155,130,1,true
+1021,Fortune Sunflower Oil 1000 ml,Fortune,Sunflower Oil,1000,ml,cooking_oil,pack,148,129,2,true
+1022,Fortune Sunflower Oil 5000 ml,Fortune,Sunflower Oil,5000,ml,cooking_oil,pack,690,612,1,true
+1023,Saffola Gold Oil 1000 ml,Saffola,Gold Oil,1000,ml,cooking_oil,pack,175,151,1,true
+1024,Freedom Refined Sunflower Oil 1000 ml,Freedom,Refined Sunflower Oil,1000,ml,cooking_oil,pack,142,123,2,true
+1025,Fortune Soybean Oil 1000 ml,Fortune,Soybean Oil,1000,ml,cooking_oil,pack,139,120,1,true
+1026,Tata Iodized Salt 1000 g,Tata,Iodized Salt,1000,g,grocery,pack,28,21,4,true
+1027,Tata Iodized Salt 500 g,Tata,Iodized Salt,500,g,grocery,pack,15,11,3,true
+1028,Local Harvest White Sugar 1000 g,Local Harvest,White Sugar,1000,g,grocery,pack,48,41,5,true
+1029,Local Harvest Jaggery Powder 500 g,Local Harvest,Jaggery Powder,500,g,grocery,pack,42,34,1,true
+1030,Tata Sampann Poha 500 g,Tata Sampann,Poha,500,g,grocery,pack,52,43,2,true
+1031,Local Farm White Eggs 6 piece,Local Farm,White Eggs,6,piece,eggs,pack,48,39,3,true
+1032,Local Farm White Eggs 12 piece,Local Farm,White Eggs,12,piece,eggs,pack,92,76,2,true
+1033,Eggoz Farm Fresh Eggs 6 piece,Eggoz,Farm Fresh Eggs,6,piece,eggs,pack,72,59,1,true
+1034,Eggoz Brown Eggs 6 piece,Eggoz,Brown Eggs,6,piece,eggs,pack,84,69,1,true
+1035,Local Farm Brown Eggs 12 piece,Local Farm,Brown Eggs,12,piece,eggs,pack,108,90,1,true
+1036,Dove Cream Beauty Bathing Bar 100 g,Dove,Cream Beauty Bathing Bar,100,g,personal_care,pack,58,48,2,true
+1037,Dove Cream Beauty Bathing Bar 50 g,Dove,Cream Beauty Bathing Bar,50,g,personal_care,pack,32,26,2,true
+1038,Lifebuoy Total Soap 100 g,Lifebuoy,Total Soap,100,g,personal_care,pack,36,29,3,true
+1039,Lux Velvet Touch Soap 100 g,Lux,Velvet Touch Soap,100,g,personal_care,pack,38,31,2,true
+1040,Pears Pure and Gentle Soap 100 g,Pears,Pure and Gentle Soap,100,g,personal_care,pack,62,51,1,true
+1041,Bisleri Packaged Water 1000 ml,Bisleri,Packaged Water,1000,ml,beverages,pack,20,13,7,true
+1042,Bisleri Packaged Water 500 ml,Bisleri,Packaged Water,500,ml,beverages,pack,10,6,9,true
+1043,Kinley Packaged Water 1000 ml,Kinley,Packaged Water,1000,ml,beverages,pack,20,13,4,true
+1044,Aquafina Packaged Water 1000 ml,Aquafina,Packaged Water,1000,ml,beverages,pack,20,13,3,true
+1045,Coca-Cola Coke Bottle 750 ml,Coca-Cola,Coke Bottle,750,ml,beverages,pack,40,31,3,true
+1046,Tata Tea Gold Tea 250 g,Tata Tea,Gold Tea,250,g,tea,pack,155,129,2,true
+1047,Tata Tea Agni Tea 250 g,Tata Tea,Agni Tea,250,g,tea,pack,78,64,2,true
+1048,Wagh Bakri Premium Tea 250 g,Wagh Bakri,Premium Tea,250,g,tea,pack,145,121,2,true
+1049,Red Label Natural Care Tea 250 g,Red Label,Natural Care Tea,250,g,tea,pack,130,108,1,true
+1050,Tata Tea Premium Tea 500 g,Tata Tea,Premium Tea,500,g,tea,pack,245,207,1,true

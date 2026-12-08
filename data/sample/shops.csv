@@ -1,0 +1,11 @@
+shop_id,name,city,timezone,latitude,longitude,size_tier,is_synthetic
+1,Pune Neighborhood Market 01,Pune,Asia/Kolkata,18.538641,73.868233,small,true
+2,Mumbai Neighborhood Market 02,Mumbai,Asia/Kolkata,19.093255,72.863483,large,true
+3,Nashik Neighborhood Market 03,Nashik,Asia/Kolkata,20.003358,73.782223,medium,true
+4,Pune Neighborhood Market 04,Pune,Asia/Kolkata,18.514753,73.827853,medium,true
+5,Thane Neighborhood Market 05,Thane,Asia/Kolkata,19.222001,72.970855,large,true
+6,Mumbai Neighborhood Market 06,Mumbai,Asia/Kolkata,19.119260,72.855603,small,true
+7,Nagpur Neighborhood Market 07,Nagpur,Asia/Kolkata,21.147270,79.093618,medium,true
+8,Kolhapur Neighborhood Market 08,Kolhapur,Asia/Kolkata,16.685456,74.231303,small,true
+9,Aurangabad Neighborhood Market 09,Aurangabad,Asia/Kolkata,19.873642,75.331709,medium,true
+10,Solapur Neighborhood Market 10,Solapur,Asia/Kolkata,17.649441,75.920974,large,true

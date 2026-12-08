@@ -1,0 +1,12 @@
+__pycache__/
+.pytest_cache/
+.venv/
+.env
+*.db
+*.py[cod]
+*.egg-info/
+build/
+dist/
+artifacts/models/
+data/quarantine/
+uploads/

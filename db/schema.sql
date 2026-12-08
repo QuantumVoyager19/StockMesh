@@ -1,0 +1,3 @@
+-- The current PostgreSQL schema is maintained in migrations/001_postgresql.sql,
+-- 002_postgresql.sql, and 003_postgresql.sql. Apply them through
+-- `python -m stockmesh.db.migrate` rather than copying a duplicate schema here.

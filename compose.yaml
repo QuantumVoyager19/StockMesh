@@ -1,0 +1,119 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: stockmesh-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  db-init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stockmesh-data:local
+    container_name: stockmesh-db-init
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      STOCKMESH_DEMO_MODE: "false"
+    command:
+      - sh
+      - -c
+      - python -m stockmesh.db.migrate && python -m stockmesh.cli seed
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: stockmesh-data:local
+    container_name: stockmesh-api
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      STOCKMESH_DEMO_MODE: "false"
+      STOCKMESH_ADMIN_TOKEN: ${STOCKMESH_ADMIN_TOKEN:?Set STOCKMESH_ADMIN_TOKEN in .env}
+      STOCKMESH_ALLOW_DEMO_HEADER: "false"
+      STOCKMESH_SCHEDULER_ENABLED: ${STOCKMESH_SCHEDULER_ENABLED:-true}
+      STOCKMESH_ALERT_INTERVAL_MINUTES: ${STOCKMESH_ALERT_INTERVAL_MINUTES:-15}
+    ports:
+      - "127.0.0.1:${STOCKMESH_PORT:-8000}:8000"
+    volumes:
+      - ./artifacts/models:/app/artifacts/models
+      - ./data/fresh_demo:/app/data/fresh_demo:ro
+      - quarantine_data:/app/data/quarantine
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  api-media:
+    profiles: ["media"]
+    build:
+      context: .
+      dockerfile: Dockerfile.media
+    image: stockmesh-media:local
+    container_name: stockmesh-api-media
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:?Set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      STOCKMESH_DEMO_MODE: "false"
+      STOCKMESH_ADMIN_TOKEN: ${STOCKMESH_ADMIN_TOKEN:?Set STOCKMESH_ADMIN_TOKEN in .env}
+      STOCKMESH_ALLOW_DEMO_HEADER: "false"
+      STOCKMESH_SCHEDULER_ENABLED: "false"
+      STOCKMESH_WHISPER_MODEL: ${STOCKMESH_WHISPER_MODEL:-base}
+    ports:
+      - "127.0.0.1:${STOCKMESH_MEDIA_PORT:-8001}:8000"
+    volumes:
+      - ./artifacts/models:/app/artifacts/models
+      - ./data/fresh_demo:/app/data/fresh_demo:ro
+      - ./data/media_samples:/app/data/media_samples
+      - whisper_model_cache:/home/stockmesh/.cache/whisper
+      - paddle_model_cache:/home/stockmesh/.paddleocr
+      - quarantine_data:/app/data/quarantine
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  postgres_data:
+    name: stockmesh-postgres-data
+  quarantine_data:
+    name: stockmesh-quarantine-data
+  whisper_model_cache:
+    name: stockmesh-whisper-model-cache
+  paddle_model_cache:
+    name: stockmesh-paddle-model-cache
