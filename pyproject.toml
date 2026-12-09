@@ -14,6 +14,8 @@ dependencies = [
     "matplotlib>=3.9",
     "networkx>=3.2",
     "numpy>=1.26,<3",
+    "ortools>=9.14,<9.15; python_version < '3.14'",
+    "ortools>=9.15,<9.16; python_version >= '3.14'",
     "pandas>=2.2",
     "psycopg[binary]>=3.2",
     "pydantic>=2",

@@ -1,6 +1,9 @@
 # StockMesh optimization-engine integration
 
 StockMesh supplies inventory, demand, freshness, and provenance inputs.
+[Phase 2 allocation](OPTIMIZATION.md#phase-2-allocation) uses these inputs
+through `POST /admin/optimization/allocations` with `X-Admin-Token` and
+returns capacity-constrained, read-only plans with expected economics.
 [Phase 1 optimization](OPTIMIZATION.md) describes the read-only candidate
 endpoint, policy inputs, and Python graph interface. Inventory movement
 authority stays with the platform's approval and execution workflow.
@@ -194,6 +197,7 @@ be treated as real-world inventory or executed as real transactions.
 | `POST /admin/alerts/refresh` | Administrator token | Manually refresh all shops using the scheduled-job lease |
 | `GET /shops/{shop_id}/exports/analysis?format=csv` | Shop bearer key | Shop-level integration export |
 | `GET /admin/network/analysis?horizon_days=7` | Administrator token | Network-level integration response |
+| `POST /admin/optimization/allocations` | Administrator token | Read-only allocation using greedy, Minimum Cost Flow, or CP-SAT |
 | `POST /admin/models/train` | Administrator token | Evaluate and persist a forecast model |
 | `GET /admin/models/evaluation` | Administrator token | Model metadata and holdout metrics |
 
@@ -303,8 +307,8 @@ resources, `409` for duplicate imports/idempotency conflicts, `413`/`415` for
 unsupported size/type, `422` for invalid input, and `503` when an optional
 runtime is unavailable.
 
-The optimizer consumes these fields and returns pairwise transfer proposals.
-Network allocation, pricing negotiation, collective procurement, routing, and
-the transfer transaction lifecycle are future work. Apply any approved transfer
+The optimizer exposes pairwise proposals and network allocation plans.
+Pricing negotiation, collective procurement, routing, and the transfer
+transaction lifecycle are future work. Apply any approved transfer
 only through the platform's authorized workflow with source-stock checks and
 idempotency keys.

@@ -1,4 +1,4 @@
-# StockMesh 2.0 Phase 1 optimization
+# StockMesh 2.0 inventory optimization
 
 Phase 1 builds a directed graph of individually feasible inventory transfer
 proposals. Each proposal is read-only and has status `pending_both_approvals`.
@@ -132,12 +132,9 @@ supplier to recipient with quantity capacity, distance, the typed candidate,
 and weight equal to landed INR per unit at the proposed quantity.
 
 Edges are alternatives and can compete for the same supply or shortage.
-A future allocator must enforce shared node capacities. Minimum Cost Flow
-needs suitable integer scaling and a linear per-unit objective. The edge
-weight is a Phase 1 estimate at one quantity. Fixed freight charges need
-explicit modeling, for example with CP-SAT edge activation variables. Later
-collective procurement and route optimization can supply alternative costs,
-delivery times, and route constraints without changing forecast generation.
+The [Phase 2 allocator](#phase-2-allocation) enforces shared capacities and
+reprices each edge at its allocated quantity. Phase 1 edge weights are
+estimates at the original candidate quantity.
 
 Great-circle distance is a screening estimate. Road routes, delivery lead
 time, vehicle capacity, taxes, expiry, cold chain, payment terms, and product
@@ -226,3 +223,221 @@ the ₹29 quote, rejected the ₹35 quote, and confirmed identical inventory and
 movement snapshots before and after. The test server was stopped afterward.
 This was a native PostgreSQL check. The Docker Compose engine was unavailable
 on the verification host.
+
+## Phase 2 allocation
+
+`POST /admin/optimization/allocations` requires `X-Admin-Token`. It feeds the
+existing network snapshot into the Phase 1 graph and passes the resulting
+eligible edges and store capacities to the selected solver. It recalculates
+economics at the allocated quantity and validates the complete plan before
+returning it. Both businesses must approve any eventual transfer. The endpoint
+has no inventory, purchase-order, reservation, approval, or execution writes.
+
+### Request and response
+
+Example for the synthetic Pune fixture with a single milk quote:
+
+```json
+{
+  "policy": {
+    "horizon_days": 7,
+    "sourcing_radius_km": 8,
+    "transfer_quotes": {"1001": {"unit": "pack", "price_per_unit_inr": "29.00"}},
+    "transport_base_inr": "0",
+    "transport_per_km_inr": "0",
+    "platform_fee_rate": "0.01",
+    "minimum_supplier_margin": "0.01",
+    "minimum_receiver_margin": "0.01",
+    "include_demo_data": true
+  },
+  "solver": {"name": "cp_sat", "cp_sat_time_limit_seconds": 5, "random_seed": 0},
+  "expected_sell_through": {"1001": "0.99"},
+  "transport_per_unit_km_inr": "0.25"
+}
+```
+
+The Phase 1 `policy`, `expected_sell_through` map, and the variable freight rate
+are required. Use explicit zeroes for charges that do not apply. A missing
+per-product transfer quote or sell-through assumption is reported and blocks
+that candidate. All quotes, freight, fee rates, sell-through estimates and
+profit floors in the example are manually supplied synthetic assumptions.
+
+| Optional input | Meaning |
+| --- | --- |
+| `solver` | `greedy`, `minimum_cost_flow`, or default `cp_sat`. The CP-SAT wall-time budget defaults to 5 seconds, maximum 120. CP-SAT uses one worker and a configurable seed, default 0. |
+| `product_rules` | Map canonical IDs to `lot_size`, `minimum_transfer`, `maximum_transfer`, `require_delivery_window`, and `require_expiry`. Limits are per donor–recipient shipment. Lot size defaults to one for indivisible units and 0.001 for divisible units. |
+| `minimum_supplier_profit_inr_by_shop`, `minimum_receiver_profit_inr_by_shop` | Independent, absolute INR profit floors per active shipment, keyed by shop ID. An omitted shop has a zero floor, so loss-making shipments are excluded. The two Phase 1 percentage margin floors still apply. |
+| `delivery_windows` | Array keyed by `supplying_shop_product_id` and `receiving_shop_product_id`. `transit_days` is required per entry. Optional `latest_arrival_date` and `expiry_date` are caller-supplied ISO dates. |
+
+Arrival is the planning date plus transit days. It must be on or before the
+latest arrival date and strictly before expiry when those cutoffs are supplied.
+A cutoff required by a product rule blocks the edge when absent. Other missing
+cutoffs appear in `diagnostics.unverified_delivery`. Use the earliest expiry
+of all stock covered by a quote. Phase 2 has no batch-level expiry or transport
+schedule data from the inventory database.
+
+| Response field | Meaning |
+| --- | --- |
+| `solver`, `status` | Requested backend and verified solver outcome |
+| `execution_time_ms`, `solver_time_ms` | Allocation-pipeline and solver wall time, excluding the API's upstream network query |
+| `allocations` | Supplier and receiver snapshots, canonical product and shop IDs, unit, quantity, lot size, distance, optional arrival, explicit sell-through assumption, prices, freight, fees, expected profits and margins, demo flag, and pending approval status |
+| `shortages`, `remaining_surplus` | Validated shop-product balances with initial, allocated, remaining and below-lot quantities. Rejected rows appear in diagnostics and are excluded from these balances. |
+| `totals` | Fulfilled and unfulfilled quantity grouped by unit, transportation and fee totals, both parties' expected profits, and their combined incremental benefit |
+| `diagnostics` | Eligible edge count, primary and secondary solver status, rejected rows and pairs, missing delivery evidence, and solver messages |
+
+Snapshot objects retain observation dates, freshness, age, and provenance for
+both shops. Quantities and money use decimal strings in JSON. FastAPI publishes
+the full `AllocationRequest` and `AllocationResult` schemas under `/openapi.json`
+and `/docs`. Invalid request fields return 422. Solver limitations or failures
+use the response's explicit status and diagnostics.
+
+Selected fields from the single-quote synthetic response:
+
+```json
+{
+  "solver": "cp_sat",
+  "status": "OPTIMAL",
+  "allocations": [{
+    "supplier": {"shop_id": 1, "canonical_product_id": 1001, "forecast_freshness": "fresh"},
+    "receiver": {"shop_id": 2, "canonical_product_id": 1001, "data_provenance": "synthetic"},
+    "quantity": "39",
+    "economics": {
+      "transfer_price_per_unit_inr": "29",
+      "transport_cost_inr": "17.16",
+      "platform_fee_inr": "11.31",
+      "expected_supplier_profit_inr": "78",
+      "expected_receiver_profit_inr": "76.05",
+      "expected_incremental_benefit_inr": "154.05"
+    },
+    "demo_only": true,
+    "status": "pending_both_approvals"
+  }]
+}
+```
+
+### Model, scaling, and economics
+
+Each directed edge `e` connects distinct shops with the same canonical product
+and normalized unit. Its integer variable `x[e]` counts lots of size `L[p]`.
+The donor's sum of outgoing lots and the recipient's sum of incoming lots are
+bounded by their respective available safe surplus and projected shortage
+divided by lot size, rounded down. The existing Phase 1 surplus already
+protects safety stock, and the donor capacity is additionally capped by
+physical stock minus reservations. An edge upper bound combines the Phase 1
+cap, configured maximum, and both endpoint capacities.
+
+The model represents stock in thousandths of the inventory unit. Indivisible
+units accept whole-unit lot sizes. Fractional quantities and computed shortages
+remain in the balances at source precision. `below_lot_quantity` makes explicit
+the quantity that cannot form another lot. A requested minimum rounds **up**
+to a full lot and a maximum rounds **down**.
+
+Let `q` be allocated inventory units and `d` the Phase 1 Haversine distance.
+Define the following integer-paise coefficients, with half-up rounding:
+
+```text
+P = transfer price per inventory unit
+C = donor procurement cost per inventory unit
+R = recipient retail price × expected fraction sold, rounded per inventory unit
+V = variable freight rate × d, rounded per inventory unit
+F = P × platform fee rate, rounded per inventory unit
+B = base shipment charge + shipment per-km charge × d, rounded once
+```
+
+Then expected seller profit is `q(P − C)` and expected buyer profit is
+`q(R − P − V − F) − B` for an active shipment. Supplier margin uses transfer
+subtotal as denominator and buyer margin uses expected retail revenue.
+Combining the businesses cancels the internal transfer payment. The combined
+objective contribution is `q(R − C − V − F) − B`. The platform fee leaves the
+two merchants' combined accounts and is counted once. Freight combines
+the Phase 1 shipment charge and the separate quantity-dependent charge.
+The fixed charge is applied once to each active edge. The calculation assigns
+zero revenue to the unsold fraction. It assumes no salvage, no tax, and no
+displacement of the recipient's existing sales. These are expected economics,
+conditional on an executed transfer, and no profit is realized by this API.
+
+Model coefficients multiply paise per unit by integer quantity ticks.
+This yields milli-paise for exact fractional-unit comparisons without
+rounding each lot's extended amount to a paisa. Returned estimates may
+therefore contain fractions of a paisa. No settlement rounding is performed.
+Large models that would exceed a conservative signed integer bound are
+rejected explicitly. Profit floors and margins yield edge-specific minimum
+lot counts through linear inequalities. The final validator recomputes
+shipment economics, checks edge membership and lot bounds, and checks total
+incoming and outgoing quantities against the original capacities.
+
+### Solver behavior
+
+| Solver | Formulation and guarantees |
+| --- | --- |
+| Greedy | Stable sort by expected combined benefit per unit at each edge's full size, then by the two shop-product IDs. Walk once and allocate the largest remaining feasible shipment. Returns `FEASIBLE`. It can use up capacity needed by another recipient. |
+| Minimum Cost Flow | Source → donor shop-product → recipient shop-product → sink with integer lot capacities. OR-Tools `solve_max_flow_with_min_cost()` maximizes shipped lots even when supply and demand differ. Product components have independent capacities and common lot sizes within each component, so this also maximizes fulfilled units per product. Edge cost is negative expected net benefit per lot, equivalent to minimizing variable freight and other costs minus expected benefit. It supports linear variable costs, maximum transfer bounds, and prefiltered eligibility. A fixed shipment charge or effective minimum above one lot returns `UNSUPPORTED_CONSTRAINTS`. The backend has no configured solve-time limit in this interface. |
+| CP-SAT | Uses integer lot variables and binary activation with `min[e] × active[e] ≤ x[e] ≤ max[e] × active[e]`. First maximize fulfilled quantity ticks. Then fix that total and maximize combined expected net benefit. Quantities of different units are not combined in reported totals. The model's unweighted tick score is separable by product under current independent capacities. |
+
+CP-SAT shares one time budget between both passes. A feasible incumbent with
+unproven primary optimality returns `FEASIBLE` and skips the secondary search.
+If the secondary search hits the deadline without an incumbent, the primary
+plan is returned as `FEASIBLE` with the explicit secondary `UNKNOWN` status.
+`OPTIMAL` means both stages were solved to optimality. `INFEASIBLE`,
+`MODEL_INVALID`, `UNKNOWN` without an incumbent, unsupported constraints,
+backend exceptions, and failed solution validation produce no allocations.
+No solver is substituted automatically. The all-zero allocation is feasible
+for the supported models, so empty candidate sets report `no_eligible_edges`.
+
+Phase 1 still screens out edges before allocation, even if a different
+economic model might make them viable. Network snapshots are assembled from
+multiple reads, and delivery evidence is supplied by the caller. Future
+execution must revalidate those facts and obtain both approvals. Basic flow
+does not model activation charges, cross-product freight consolidation,
+multi-lot minimums, shared vehicles, or linked shipments.
+
+### Install, test, and benchmark
+
+OR-Tools is installed with the core package. Python 3.10–3.13 uses OR-Tools
+9.14, which supports the media image's NumPy 1.x constraint. Python 3.14+
+uses OR-Tools 9.15. The application and database launch instructions are
+unchanged. Example PowerShell verification:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+$env:DATABASE_URL = "sqlite:///.venv/pytest-allocation-app-$PID.sqlite"
+.\.venv\Scripts\python.exe -m pytest -q --basetemp ".venv/pytest-allocation-$PID" -p no:cacheprovider
+.\.venv\Scripts\python.exe scripts/benchmark_allocation.py --repeat 10 --temp-parent .venv
+```
+
+The benchmark regenerates the Pune fixture at a fixed date with seed 42,
+uses the existing moving-average analysis and an isolated SQLite database,
+and compares all solvers on identical linear costs. A second scenario
+derives a four-shop topology from the fixture with competing donors.
+It warms solver imports and reports median optimizer and solver timings
+across repeated runs.
+
+Windows Python 3.14 / OR-Tools 9.15.6755 results, ten timed runs per case:
+
+| Scenario | Solver | Status | Fulfilled packs | Unfulfilled packs | Freight INR | Seller / buyer expected profit INR | Combined benefit INR | Median solver / total ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pune fixture | Greedy | FEASIBLE | 69 | 25.359 | 30.36 | 201 / 177.72 | 378.72 | 0.043 / 1.427 |
+| Pune fixture | Minimum Cost Flow | OPTIMAL | 69 | 25.359 | 30.36 | 201 / 177.72 | 378.72 | 0.209 / 2.048 |
+| Pune fixture | CP-SAT | OPTIMAL | 69 | 25.359 | 30.36 | 201 / 177.72 | 378.72 | 3.790 / 5.655 |
+| Competing shops | Greedy | FEASIBLE | 4 | 4 | 1.04 | 8 / 8.52 | 16.52 | 0.045 / 1.257 |
+| Competing shops | Minimum Cost Flow | OPTIMAL | 8 | 0 | 6.32 | 16 / 12.80 | 28.80 | 0.170 / 1.321 |
+| Competing shops | CP-SAT | OPTIMAL | 8 | 0 | 6.32 | 16 / 12.80 | 28.80 | 4.279 / 5.910 |
+
+On the competing-shop graph, the most attractive greedy edge consumed
+the only donor able to serve one recipient. The exact solvers chose two
+alternate edges to fill all eight packs. The higher freight accompanied
+more coverage. Timing depends on machine, graph, and constraints.
+The identical exact results here reflect a linear-cost case. The tests also
+exercise a fixed-charge case where CP-SAT can improve on greedy and flow
+reports unsupported constraints.
+
+The complete Windows suite passed with **119 tests**, including the 80
+existing cases. Verification used the workspace-local SQLite and pytest
+paths above, with no test failures or warnings.
+
+PostgreSQL 16.16 verification used a disposable loopback cluster, applied all
+five existing migrations, and seeded 1,080 synthetic sales. All three
+authenticated Phase 2 calls returned the same 39-pack plan in the single-quote
+example. Inventory and movement records were identical before and after.
+The server was stopped afterward. Docker Compose and the Python 3.11/3.12
+images were not exercised in this run.

@@ -51,7 +51,7 @@ so each stage can be read and tested independently.
 | `services/analysis.py` | Per-shop/network forecasts, optimizer fields, forecast snapshots, stock position, and idempotent alerts |
 | `services/job_lease.py` | Database-backed lease for a singleton scheduled job across API workers |
 | `services/exports.py` | CSV export for the transfer engine |
-| `optimization/` | Read-only network adapter, geographical matching, candidate economics, and directed business graph. See [Phase 1 optimization](OPTIMIZATION.md). |
+| `optimization/` | Read-only network adapter, directed candidate graph, and multi-shop allocation. See [optimizer contracts and model](OPTIMIZATION.md). |
 | `static/dashboard.html` | Small API-backed demo dashboard; the API key is held only in the current page |
 | `cli.py` | Manual migrate, seed, analyze, train, alerts, and serve commands |
 
@@ -127,6 +127,15 @@ forecasts, horizon/lead time, freshness, and provenance. Stale data, missing or
 invalid coordinates/units, and invalid prices set `actionable=false` with
 explicit reasons. The optimizer consumes these values; it does not receive
 authority to apply transfers.
+
+The allocation API compiles the Phase 1 directed graph into donor and
+recipient capacities, an integer lot model, and shipment economics.
+`allocation_problem.py` applies delivery gates and profit thresholds,
+`allocation_solvers.py` provides the three backends, and `allocation.py`
+validates each plan and produces balances and diagnostics. All backends use
+the same candidate graph and snapshot from the existing database adapter.
+The route is administrator-only and does not participate in inventory
+transactions or the alert scheduler.
 
 ## Local demo versus deployment
 

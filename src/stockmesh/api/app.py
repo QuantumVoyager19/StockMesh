@@ -18,6 +18,8 @@ from stockmesh.db.seed import seed_demo_data
 from stockmesh.catalog.matching import match_shop_product
 from stockmesh.forecasting.data import load_training_data
 from stockmesh.forecasting.evaluation import train_and_evaluate
+from stockmesh.optimization.allocation import allocate_inventory
+from stockmesh.optimization.allocation_schemas import AllocationRequest, AllocationResult
 from stockmesh.optimization.graph import build_business_graph
 from stockmesh.optimization.schemas import OptimizationPolicy, OptimizationResult
 from stockmesh.services.analysis import (
@@ -796,6 +798,13 @@ def create_app(database: Database | None = None) -> FastAPI:
         network = analyze_network_inventory(db, requested_horizon_days=policy.horizon_days)
         _, result = build_business_graph(network, policy)
         return result
+
+    @app.post("/admin/optimization/allocations", dependencies=[Depends(_admin_access)])
+    def optimization_allocations(
+        request: AllocationRequest, db: Database = Depends(_database)
+    ) -> AllocationResult:
+        network = analyze_network_inventory(db, requested_horizon_days=request.policy.horizon_days)
+        return allocate_inventory(network, request)
 
     @app.post("/admin/demo/seed", dependencies=[Depends(_admin_access)])
     def seed_demo(db: Database = Depends(_database)):
