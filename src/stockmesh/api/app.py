@@ -21,6 +21,8 @@ from stockmesh.forecasting.evaluation import train_and_evaluate
 from stockmesh.optimization.allocation import allocate_inventory
 from stockmesh.optimization.allocation_schemas import AllocationRequest, AllocationResult
 from stockmesh.optimization.graph import build_business_graph
+from stockmesh.optimization.procurement import plan_procurement
+from stockmesh.optimization.procurement_schemas import ProcurementRequest, ProcurementResult
 from stockmesh.optimization.schemas import OptimizationPolicy, OptimizationResult
 from stockmesh.services.analysis import (
     MODEL_DIRECTORY,
@@ -805,6 +807,14 @@ def create_app(database: Database | None = None) -> FastAPI:
     ) -> AllocationResult:
         network = analyze_network_inventory(db, requested_horizon_days=request.policy.horizon_days)
         return allocate_inventory(network, request)
+
+    @app.post("/admin/optimization/procurement", dependencies=[Depends(_admin_access)])
+    def procurement_recommendations(
+        request: ProcurementRequest, db: Database = Depends(_database)
+    ) -> ProcurementResult:
+        network = analyze_network_inventory(db, requested_horizon_days=request.allocation.policy.horizon_days)
+        allocation = allocate_inventory(network, request.allocation)
+        return plan_procurement(network, allocation, request)
 
     @app.post("/admin/demo/seed", dependencies=[Depends(_admin_access)])
     def seed_demo(db: Database = Depends(_database)):

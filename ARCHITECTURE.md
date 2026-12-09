@@ -51,7 +51,7 @@ so each stage can be read and tested independently.
 | `services/analysis.py` | Per-shop/network forecasts, optimizer fields, forecast snapshots, stock position, and idempotent alerts |
 | `services/job_lease.py` | Database-backed lease for a singleton scheduled job across API workers |
 | `services/exports.py` | CSV export for the transfer engine |
-| `optimization/` | Read-only network adapter, directed candidate graph, and multi-shop allocation. See [optimizer contracts and model](OPTIMIZATION.md). |
+| `optimization/` | Read-only candidate graph, multi-shop allocation, and collective supplier procurement. See [optimizer contracts and model](OPTIMIZATION.md). |
 | `static/dashboard.html` | Small API-backed demo dashboard; the API key is held only in the current page |
 | `cli.py` | Manual migrate, seed, analyze, train, alerts, and serve commands |
 
@@ -136,6 +136,14 @@ validates each plan and produces balances and diagnostics. All backends use
 the same candidate graph and snapshot from the existing database adapter.
 The route is administrator-only and does not participate in inventory
 transactions or the alert scheduler.
+
+The administrator procurement route runs the existing allocation pipeline
+against the current network snapshot. Procurement validates Phase 2 shortage
+balances, matches request-scoped supplier catalogues, and runs a CP-SAT
+quantity and discount model. An independent pricing pass checks each plan
+and its apportioned charges. Counterfactual solves provide fair-basket
+comparisons and protect shops against higher pooled pricing. PO creation
+and receipt remain in the existing shop-scoped inventory service.
 
 ## Local demo versus deployment
 

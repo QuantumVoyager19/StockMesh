@@ -4,6 +4,9 @@ StockMesh supplies inventory, demand, freshness, and provenance inputs.
 [Phase 2 allocation](OPTIMIZATION.md#phase-2-allocation) uses these inputs
 through `POST /admin/optimization/allocations` with `X-Admin-Token` and
 returns capacity-constrained, read-only plans with expected economics.
+[Phase 3 procurement](OPTIMIZATION.md#phase-3-collective-procurement) uses
+Phase 2 remaining shortages, explicit supplier quotations, and shop budgets
+through `POST /admin/optimization/procurement` with `X-Admin-Token`.
 [Phase 1 optimization](OPTIMIZATION.md) describes the read-only candidate
 endpoint, policy inputs, and Python graph interface. Inventory movement
 authority stays with the platform's approval and execution workflow.
@@ -198,6 +201,7 @@ be treated as real-world inventory or executed as real transactions.
 | `GET /shops/{shop_id}/exports/analysis?format=csv` | Shop bearer key | Shop-level integration export |
 | `GET /admin/network/analysis?horizon_days=7` | Administrator token | Network-level integration response |
 | `POST /admin/optimization/allocations` | Administrator token | Read-only allocation using greedy, Minimum Cost Flow, or CP-SAT |
+| `POST /admin/optimization/procurement` | Administrator token | Read-only CP-SAT wholesale recommendations, individual comparisons, and residual shortages |
 | `POST /admin/models/train` | Administrator token | Evaluate and persist a forecast model |
 | `GET /admin/models/evaluation` | Administrator token | Model metadata and holdout metrics |
 
@@ -307,8 +311,10 @@ resources, `409` for duplicate imports/idempotency conflicts, `413`/`415` for
 unsupported size/type, `422` for invalid input, and `503` when an optional
 runtime is unavailable.
 
-The optimizer exposes pairwise proposals and network allocation plans.
-Pricing negotiation, collective procurement, routing, and the transfer
-transaction lifecycle are future work. Apply any approved transfer
+The optimizer exposes pairwise proposals, network allocation plans, and
+collective procurement recommendations. Its procurement response keeps
+proposed transfers distinct from confirmed incoming orders. The platform
+retains supplier execution, pricing negotiation, routing, and transfer
+transaction authority. Apply any approved transfer
 only through the platform's authorized workflow with source-stock checks and
 idempotency keys.

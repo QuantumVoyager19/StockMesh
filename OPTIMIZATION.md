@@ -441,3 +441,223 @@ authenticated Phase 2 calls returned the same 39-pack plan in the single-quote
 example. Inventory and movement records were identical before and after.
 The server was stopped afterward. Docker Compose and the Python 3.11/3.12
 images were not exercised in this run.
+
+## Phase 3 collective procurement
+
+`POST /admin/optimization/procurement` requires `X-Admin-Token`. It takes a
+fresh network snapshot, runs the requested Phase 2 `AllocationRequest` on
+that snapshot, and passes the resulting `AllocationResult` to
+`plan_procurement`. In particular, it uses each `StockBalance.remaining_quantity`
+as demand and checks it against the original shortage and the sum of proposed
+incoming transfers. A Phase 2 failure propagates as a procurement failure.
+
+The original forecast has already accounted for qualifying confirmed incoming
+purchases. The response shows that confirmed quantity and the Phase 2
+proposal in separate fields. The latter is conditional, carries its
+estimated landed cost into the budget, and does not change the database.
+A proposed transfer arriving after an explicit procurement deadline blocks
+the sequential plan. Unknown transfer arrival is flagged. The cost comparison
+requires verified comparable deadlines and sell-through assumptions.
+
+The database has incoming purchase orders, receipts and invoice records.
+It has no supplier profiles, catalogue, quote, supplier capacity or reliability
+tables. Phase 3 therefore uses explicit on-request terms, and has no migrations
+or supplier persistence. Geographic coverage is a supplied allowlist of
+serviceable shop IDs. A supplied reliability score is reported and can be used
+as a minimum eligibility threshold. A missing score when a minimum is set
+blocks that supplier. Synthetic supplier terms require explicit opt-in.
+
+### Request and response
+
+For the December 9, 2026 disposable Pune fixture, the shortage shop is
+`shop_id: 2` and its milk line is `shop_product_id: 4`. Inspect a fresh
+`GET /admin/network/analysis` response for the IDs and dates of your fixture.
+Example JSON for the synthetic single-quote plan:
+
+```json
+{
+  "allocation": {
+    "policy": {
+      "sourcing_radius_km": 8,
+      "transfer_quotes": {"1001": {"unit": "pack", "price_per_unit_inr": "29"}},
+      "transport_base_inr": "0",
+      "transport_per_km_inr": "0",
+      "platform_fee_rate": "0.01",
+      "minimum_supplier_margin": "0.01",
+      "minimum_receiver_margin": "0.01",
+      "include_demo_data": true
+    },
+    "expected_sell_through": {"1001": "0.99"},
+    "transport_per_unit_km_inr": "0.25"
+  },
+  "suppliers": [{
+    "supplier_id": "synthetic-pune-wholesale",
+    "provenance": "synthetic",
+    "covered_shop_ids": [2],
+    "fixed_delivery_paise": 100,
+    "platform_fee_paise": 0,
+    "catalogue": [{
+      "quote_id": "milk-demo",
+      "canonical_product_id": 1001,
+      "unit": "pack",
+      "valid_from": "2026-12-09",
+      "valid_until": "2026-12-11",
+      "unit_price_paise": 2500,
+      "available_quantity": "6",
+      "pack_size": "1",
+      "variable_delivery_paise_per_unit": 0,
+      "lead_days": 1
+    }]
+  }],
+  "budgets": [{"shop_id": 2, "budget_paise": 500000}],
+  "requirements": [{
+    "shop_product_id": 4,
+    "deadline": "2026-12-13",
+    "expected_sell_through": "0.99"
+  }],
+  "allow_synthetic_suppliers": true
+}
+```
+
+| Input | Contract |
+| --- | --- |
+| `allocation` | Existing Phase 2 request, including its economic policy. The server generates the snapshot and output itself. |
+| `suppliers` | Supplier IDs, provenance, geographic service allowlists, optional reliability and supplier MOQ, fixed delivery and platform charges, and catalogue quotes. Each supplier has at most one quote per canonical product. Explicit zero is accepted for omitted business charges. |
+| `catalogue[]` | Canonical identity, normalized unit, inclusive quote validity window, integer price per unit, capacity, pack size, optional aggregate order multiple and minimum/maximum quantities, optional discount tiers, variable delivery rate, lead days, optional expiry and weight. |
+| `budgets` | Shop IDs and total sourcing cash limits, plus optional minimum projected profit in paise and minimum expected retail margin in basis points. Proposed Phase 2 landed costs are deducted before wholesale procurement. |
+| `requirements` | Shop-product IDs with delivery deadlines, expected sell-through, and optional expiry/shelf-life requirements. Overstock is disabled unless a line expressly supplies a maximum quantity and a positive holding-risk cost per unit. |
+| Policy | `mode` defaults to collective. Individual mode models separate orders while sharing physical supplier capacity. `shared_cost_basis` defaults to purchase value and also supports quantity and weight. `allow_worse_off`, `compare_direct_wholesale`, and `allow_synthetic_suppliers` default to false. The time limit defaults to 10 seconds, up to 120, and CP-SAT uses one worker with configurable seed. |
+
+The response contains `orders` with supplier ID, provenance, named quotes,
+pooled quantities, applied tiers, expected arrival, and each participating
+shop-product quantity. It returns reconciled `cost` and `cost_by_shop`,
+`shops` with individual comparison, projected profit and margin,
+`shortages` with proposals, confirmed incoming, purchased, overstock and
+unfulfilled quantities, and the overall landed cost and savings. It also
+includes diagnostics, primary and secondary solver statuses, Phase 2 status,
+solver and planning wall times, optional `direct_comparison`, and the conditional and
+demo flags. OR-Tools outcomes are returned explicitly. The complete typed
+request and response are available in `/openapi.json` and `/docs`.
+
+The example returned `OPTIMAL` with **6 packs**, **15,000 paise** of product,
+**100 paise** delivery, and **15,100 paise** landed. Its order status is
+`pending_buyer_and_supplier_approval`. The server performs no ordering,
+payment, reservation, stock, or receipt writes.
+
+### Formulation and cost allocation
+
+For shop-product `j` and quote `k`, let the integer decision `x[j,k]` be the
+number of supplier packs. Multiply by the pack size in thousandths of a
+normalized inventory unit. A supplier-product pool aggregates the resulting
+ticks and obeys stock, MOQ, maximum and aggregate order-multiple bounds.
+One active supplier order pays the supplier fixed charges once across its
+product lines. A supplier can require a minimum merchandise value and/or
+a minimum quantity in a specified unit. Inventory variants and different
+normalized units never share a product line. Variable quantities may split
+across multiple suppliers subject to shared quote capacity. Indivisible
+products require whole-unit packs and multiples. A remainder smaller than
+the quantity scale stays visible as unfulfilled.
+
+All-unit pricing selects one price interval with binary variables. At its
+threshold the whole quantity receives that interval's price. Incremental
+pricing leaves units below each threshold at their previous rate. In ticks,
+with base price `p[0]`, thresholds `t[i]` and new prices `p[i]`, its
+merchandise numerator is
+`p[0] × q + Σ (p[i] − p[i−1]) × max(0, q − t[i])`.
+Divide price-times-ticks by 1,000 and round product and variable delivery
+line amounts up to a whole paisa once per supplier-product order. The quote
+threshold uses purchased quantity, and the solver may purchase extra stock
+only with an explicit per-line cap and paid holding-risk assumption. Forecasted
+resale excludes those extra units. Shelf-life and lead-day screening use the
+supplied expiry and delivery deadline. A required but absent expiry blocks
+the offer.
+
+Within a quote, product and variable freight cost are allocated by quantity.
+Across the supplier order, fixed freight and platform fees are allocated
+by the selected quantity, weight, or purchase-value basis. Quantity basis
+allows a single normalized unit per supplier order. Weight basis requires
+grams per unit on the quote. Purchase-value weights use allocated merchandise
+value. For a charge `C`, ascending shop IDs get
+`floor(C × cumulative_weight / total_weight) − previous_cumulative_share`.
+This allocates every paisa deterministically, including any rounding remainder.
+The CP model uses this same formula in the budget and profit constraints.
+An independent Python calculation validates all packs, supplier and shop
+quantities, activated order bounds, shop budgets and margins, and each
+financial total before returning a plan.
+
+First maximize served quantity ticks, then minimize landed cash cost plus
+explicit holding risk at the achieved fulfilment. The tick score is unweighted
+across units when budgets couple products. Reported shortages retain their
+own units. The shop revenue estimate is its existing retail price times
+explicit sell-through, rounded to paise per unit, extended over served units
+and rounded down. Projected profit deducts landed cost and holding risk.
+It depends on actual delivery and resale and is never realized profit.
+
+For each participating shop in a collective proposal, the engine solves a
+standalone exact-basket counterfactual using the same quotes, eligibility,
+budget and profitability constraints. By default it eliminates decision
+vectors that make a shop worse off and re-solves. An unavailable individual
+basket yields unknown savings, and an unverified comparison from a timeout
+cannot justify a default recommendation. The override is a planning policy
+selected by the administrator. It does not record the shop's approval.
+Per-shop baselines are independently feasible and can compete for the same
+supplier stock if executed simultaneously. Use individual mode to compare
+simultaneously feasible separate orders.
+
+Optional `compare_direct_wholesale` uses the same shop-product basket, total
+budgets, deadlines, sell-through assumptions and procurement mode, replacing
+the proposed redistribution quantities with wholesale quantities. It
+reports a negative saving when direct wholesale is cheaper. If assumptions,
+time or capacity prevent an exact comparison, the comparison remains unknown.
+The sequential architecture does not jointly optimize sourcing or settle
+simultaneously competing proposals. Real delivery, payment, consent and a
+fresh inventory/supplier check belong to the eventual authorized workflow.
+
+An exact solver status applies to the supplied procurement model, including
+any fairness exclusions, and to the given Phase 2 outcome. One shared time
+budget covers the solver passes and comparison solves. A verified feasible
+incumbent keeps its `FEASIBLE` status. A failed, invalid or unknown result
+without a validated recommendation returns no orders. The proportional
+allocation constraints and fairness re-solves can be expensive on large cases.
+The fee setting is a fixed charge per supplier order, and routing, delivery
+consolidation across suppliers, and batch-level inventory are outside the model.
+
+### Tests, benchmark, and changed files
+
+```powershell
+$env:DATABASE_URL = "sqlite:///.venv/pytest-procurement-app-$PID.sqlite"
+.\.venv\Scripts\python.exe -m pytest -q --basetemp ".venv/pytest-procurement-$PID" -p no:cacheprovider
+.\.venv\Scripts\python.exe scripts/benchmark_procurement.py --repeat 10 --temp-parent .venv
+```
+
+Synthetic benchmark derived from the seeded Pune milk fixture. Both scenarios
+used the same two shop baskets, budgets, quote capacity, prices, fees,
+delivery and forecast sell-through. The individual mode places one order per
+shop. The pooled order qualifies for the supplied eight-pack discount.
+
+| Mode | Fulfilled / unfulfilled packs | Landed INR | Delivery INR | Savings INR | Projected retail margin | Median solver / planning time |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Individual | 10 / 0 | 258.50 | 7.50 | Baseline | 17.57% | 4.965 / 8.329 ms |
+| Collective | 10 / 0 | 240.50 | 5.00 | 18.00 | 23.31% | 16.545 / 24.244 ms |
+
+Both results were optimal. These are synthetic estimates. Planning time
+includes constructing the CP-SAT model, solving, validation and the
+collective no-worse-off comparisons. Timings are measured after warm-up
+with ten repetitions on Windows.
+
+The full Windows suite passed with **143 tests**, including the 119 existing
+cases. A disposable native PostgreSQL 16.16 run applied migrations 001–005
+and loaded 1,080 synthetic sales. It verified administrator authorization,
+the Phase 2-to-Phase 3 endpoint, the six-pack recommendation, and identical
+inventory snapshots, movements and incoming purchase orders before and after.
+The PostgreSQL test server was stopped.
+
+Added `procurement_schemas.py` (typed contract), `procurement_matching.py`
+(Phase 2 demand, terms and eligibility), `procurement_costs.py` (reference
+prices and exact apportionment), `procurement_solver.py` (CP-SAT),
+`procurement_plan.py` (independent validation), and `procurement.py`
+(orchestration and counterfactuals). Edited the administrator API and the
+three architecture/integration documents. Added `tests/test_procurement.py`,
+`tests/test_procurement_integration.py`, and
+`scripts/benchmark_procurement.py`. No dependency or database schema changes
+were needed.
