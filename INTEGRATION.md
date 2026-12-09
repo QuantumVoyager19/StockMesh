@@ -1,8 +1,9 @@
 # StockMesh optimization-engine integration
 
-StockMesh supplies inventory, demand, freshness, and provenance inputs. The
-teammate-owned network and transfer algorithms remain outside this subsystem.
-This contract does not authorize or execute inventory movements.
+StockMesh supplies inventory, demand, freshness, and provenance inputs.
+[Phase 1 optimization](OPTIMIZATION.md) describes the read-only candidate
+endpoint, policy inputs, and Python graph interface. Inventory movement
+authority stays with the platform's approval and execution workflow.
 
 ## Network endpoint and authentication
 
@@ -15,7 +16,7 @@ The shared network endpoint requires the configured administrator token in
 `X-Admin-Token`; shop bearer keys do not authorize this route. Keep the token
 server-side and do not give it to the optimizer. In production, the platform
 should proxy this read or issue a dedicated read-only integration credential.
-The query accepts a supported forecast horizon from 1 to 30 days.
+The query accepts forecast horizons of 1, 7, 14, or 30 days.
 
 The response contains:
 
@@ -302,9 +303,8 @@ resources, `409` for duplicate imports/idempotency conflicts, `413`/`415` for
 unsupported size/type, `422` for invalid input, and `503` when an optional
 runtime is unavailable.
 
-The optimizer may consume these fields and return its own transfer suggestions.
-StockMesh does not implement graph/geospatial matching, B2B pricing,
-redistribution, procurement, supplier matching, logistics, routing, or the
-transaction lifecycle. A forecast is not an inventory mutation. Apply any
-approved transfer only through the platform's authorized workflow with
-source-stock checks and idempotency keys.
+The optimizer consumes these fields and returns pairwise transfer proposals.
+Network allocation, pricing negotiation, collective procurement, routing, and
+the transfer transaction lifecycle are future work. Apply any approved transfer
+only through the platform's authorized workflow with source-stock checks and
+idempotency keys.

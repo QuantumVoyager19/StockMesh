@@ -18,6 +18,8 @@ from stockmesh.db.seed import seed_demo_data
 from stockmesh.catalog.matching import match_shop_product
 from stockmesh.forecasting.data import load_training_data
 from stockmesh.forecasting.evaluation import train_and_evaluate
+from stockmesh.optimization.graph import build_business_graph
+from stockmesh.optimization.schemas import OptimizationPolicy, OptimizationResult
 from stockmesh.services.analysis import (
     MODEL_DIRECTORY,
     analyze_network_inventory,
@@ -786,6 +788,14 @@ def create_app(database: Database | None = None) -> FastAPI:
         db: Database = Depends(_database),
     ):
         return analyze_network_inventory(db, requested_horizon_days=horizon_days)
+
+    @app.post("/admin/optimization/candidates", dependencies=[Depends(_admin_access)])
+    def optimization_candidates(
+        policy: OptimizationPolicy, db: Database = Depends(_database)
+    ) -> OptimizationResult:
+        network = analyze_network_inventory(db, requested_horizon_days=policy.horizon_days)
+        _, result = build_business_graph(network, policy)
+        return result
 
     @app.post("/admin/demo/seed", dependencies=[Depends(_admin_access)])
     def seed_demo(db: Database = Depends(_database)):

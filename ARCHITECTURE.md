@@ -51,6 +51,7 @@ so each stage can be read and tested independently.
 | `services/analysis.py` | Per-shop/network forecasts, optimizer fields, forecast snapshots, stock position, and idempotent alerts |
 | `services/job_lease.py` | Database-backed lease for a singleton scheduled job across API workers |
 | `services/exports.py` | CSV export for the transfer engine |
+| `optimization/` | Read-only network adapter, geographical matching, candidate economics, and directed business graph. See [Phase 1 optimization](OPTIMIZATION.md). |
 | `static/dashboard.html` | Small API-backed demo dashboard; the API key is held only in the current page |
 | `cli.py` | Manual migrate, seed, analyze, train, alerts, and serve commands |
 
