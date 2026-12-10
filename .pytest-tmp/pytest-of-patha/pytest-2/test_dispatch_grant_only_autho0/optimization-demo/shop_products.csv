@@ -1,0 +1,7 @@
+demo_key,canonical_product_id,standard_name,source_sku,raw_name,unit,lead_time_days,reorder_point,selling_price,procurement_cost,is_synthetic
+pune_donor,1001,Amul Taaza Milk 500 ml,FRESH-pune_donor-1001,Amul Taaza Milk 500 ml,pack,5,48.0,32.0,27.0,true
+pune_donor,1004,Mother Dairy Toned Milk 500 ml,FRESH-pune_donor-1004,Mother Dairy Toned Milk 500 ml,pack,5,30.0,31.0,26.0,true
+pune_donor,1021,Fortune Sunflower Oil 1000 ml,FRESH-pune_donor-1021,Fortune Sunflower Oil 1000 ml,pack,4,9.6,148.0,129.0,true
+pune_shortage,1001,Amul Taaza Milk 500 ml,FRESH-pune_shortage-1001,Amul Taaza Milk 500 ml,pack,5,43.2,32.0,27.0,true
+pune_shortage,1004,Mother Dairy Toned Milk 500 ml,FRESH-pune_shortage-1004,Mother Dairy Toned Milk 500 ml,pack,5,27.0,31.0,26.0,true
+pune_shortage,1021,Fortune Sunflower Oil 1000 ml,FRESH-pune_shortage-1021,Fortune Sunflower Oil 1000 ml,pack,4,8.64,148.0,129.0,true

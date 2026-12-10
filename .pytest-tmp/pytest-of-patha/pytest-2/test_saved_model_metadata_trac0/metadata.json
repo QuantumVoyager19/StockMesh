@@ -1,0 +1,145 @@
+{
+  "selected_method": "random_forest",
+  "model_file": "random_forest.joblib",
+  "feature_columns": [
+    "lag_1",
+    "lag_7",
+    "lag_14",
+    "rolling_mean_7",
+    "rolling_mean_14",
+    "rolling_std_14",
+    "unmet_rolling_mean_7",
+    "stockout_rate_14",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "is_local_event",
+    "shop_id",
+    "canonical_product_id",
+    "shop_size_factor",
+    "category_code"
+  ],
+  "training_date": "2026-12-10T06:51:51.400517+00:00",
+  "evaluation": {
+    "1": {
+      "moving_average": {
+        "count": 1,
+        "mae": 1.7142857142857144,
+        "rmse": 1.7142857142857144,
+        "wape": 0.8571428571428572,
+        "bias": 0.8571428571428572,
+        "spike_mae": null
+      },
+      "random_forest": {
+        "count": 1,
+        "mae": 0.0,
+        "rmse": 0.0,
+        "wape": 0.0,
+        "bias": 0.0,
+        "spike_mae": null
+      },
+      "xgboost": {
+        "count": 1,
+        "mae": 0.0006110668182373047,
+        "rmse": 0.0006110668182373047,
+        "wape": 0.00030553340911865234,
+        "bias": 0.00030553340911865234,
+        "spike_mae": null
+      }
+    },
+    "7": {
+      "moving_average": {
+        "count": 7,
+        "mae": 0.9965603322647218,
+        "rmse": 1.1903448394120602,
+        "wape": 0.30330097068926315,
+        "bias": 0.16177292080891847,
+        "spike_mae": 1.3827571845064557
+      },
+      "random_forest": {
+        "count": 7,
+        "mae": 0.6375000000000001,
+        "rmse": 0.8417801078666567,
+        "wape": 0.1940217391304348,
+        "bias": -0.1896739130434783,
+        "spike_mae": 1.7999999999999998
+      },
+      "xgboost": {
+        "count": 7,
+        "mae": 0.9716428007398333,
+        "rmse": 1.25283957422704,
+        "wape": 0.29571737413821014,
+        "bias": -0.2858533548272174,
+        "spike_mae": 2.455190896987915
+      }
+    }
+  },
+  "validation_metrics": {
+    "1": {
+      "moving_average": {
+        "count": 1,
+        "mae": 0.5714285714285716,
+        "rmse": 0.5714285714285716,
+        "wape": 0.1428571428571429,
+        "bias": -0.1428571428571429,
+        "spike_mae": null
+      },
+      "random_forest": {
+        "count": 1,
+        "mae": 0.0,
+        "rmse": 0.0,
+        "wape": 0.0,
+        "bias": 0.0,
+        "spike_mae": null
+      },
+      "xgboost": {
+        "count": 1,
+        "mae": 0.00014781951904296875,
+        "rmse": 0.00014781951904296875,
+        "wape": 3.695487976074219e-05,
+        "bias": -3.695487976074219e-05,
+        "spike_mae": null
+      }
+    },
+    "7": {
+      "moving_average": {
+        "count": 7,
+        "mae": 1.1405444871384114,
+        "rmse": 1.2668360578736733,
+        "wape": 0.3193524563987552,
+        "bias": -0.0731724269406698,
+        "spike_mae": 1.8417496111314164
+      },
+      "random_forest": {
+        "count": 7,
+        "mae": 0.7789285714285714,
+        "rmse": 0.9667619834472645,
+        "wape": 0.2181,
+        "bias": 0.07925000000000008,
+        "spike_mae": 0.8678124999999994
+      },
+      "xgboost": {
+        "count": 7,
+        "mae": 0.8892958504813058,
+        "rmse": 1.1268788264670453,
+        "wape": 0.24900283813476562,
+        "bias": 0.11556427001953125,
+        "spike_mae": 0.8339171409606934
+      }
+    }
+  },
+  "selection_horizon_days": 7,
+  "validation_cutoff_date": "2026-02-12",
+  "test_cutoff_date": "2026-02-26",
+  "synthetic_data_warning": "Results on synthetic data do not establish real-world forecasting accuracy.",
+  "training_data_is_synthetic": true,
+  "contains_synthetic_data": true,
+  "training_data": {
+    "first_date": "2026-01-01",
+    "last_date": "2026-03-11",
+    "sales_rows": 70,
+    "unmet_demand_rows": 0,
+    "provenance": "synthetic",
+    "is_synthetic": true
+  }
+}

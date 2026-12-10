@@ -252,3 +252,19 @@ extended.
   `http://127.0.0.1:8000/docs`, and media API docs at
   `http://127.0.0.1:8001/docs`. Keep the persistent PostgreSQL volume; do not
   use `docker compose down --volumes` if its data must be retained.
+
+## Phase 8 digital twin and final evaluation
+
+Added a deterministic, event-driven synthetic world; four operating policies;
+three D ablations; actual Phase 1–5 production-service replay for D; isolated
+Phase 5 SQLite ledgers; Phase 6 map and Phase 7 settlement cross-checks;
+paired statistical reports; scenario/sensitivity/scale studies; and the static
+admin simulation dashboard. Dashboard work runs in a bounded child worker with
+private DB settings, cooperative cancellation and a cross-process lock.
+
+The complete Windows workspace regression result and native database checks
+are recorded in `FINAL_SYSTEM_REPORT.md`. The measured benchmark is in
+`EVALUATION_REPORT.md`; tested D did not outperform the traditional independent
+baseline in the five-seed short scenario. That result is retained. Phases 1–7
+and Kunal's forecasting functions are reused, not rewritten. Phase 8 required
+no production database migrations; operational records remain untouched.

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Digital twin · StockMesh</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/geo-assets/business-dashboard.css">
+  <link rel="stylesheet" href="/geo-assets/simulation.css">
+  <script src="/geo-assets/chartjs/chart.umd.min.js" defer></script>
+  <script type="module" src="/geo-assets/simulation.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="brand">StockMesh</p><h1>Digital twin</h1></div>
+    <nav aria-label="Dashboard navigation">
+      <a href="/dashboard">Inventory</a><a href="/dashboard/map">Network map</a><a href="/dashboard/analytics">Business analytics</a>
+    </nav>
+  </header>
+  <main class="layout simulation-layout">
+    <form id="sim-form" class="panel filters" aria-label="Experiment configuration">
+      <h2>Experiment settings</h2>
+      <label>Administrator token<input id="sim-token" type="password" autocomplete="off"></label>
+      <label>Scenario<select id="sim-name">
+        <option value="normal">Normal operations</option><option value="festival">Festival demand</option>
+        <option value="seasonal">Seasonal demand</option><option value="supplier_disruption">Supplier delays and cancellations</option>
+        <option value="expiry">Early expiry</option><option value="dead_stock">Dead stock</option>
+        <option value="tight_budget">Tight budgets</option><option value="high_freight">High freight</option>
+        <option value="low_participation">Low participation</option><option value="forecast_error">Forecast error</option>
+        <option value="regional_imbalance">Regional imbalance</option>
+      </select></label>
+      <div class="simulation-grid">
+        <label>Shops<input id="sim-shops" type="number" min="2" max="100" value="2" required></label>
+        <label>Products<input id="sim-products" type="number" min="1" max="3" value="1" required></label>
+        <label>Days<input id="sim-days" type="number" min="1" max="30" value="5" required></label>
+        <label>Replications<input id="sim-reps" type="number" min="1" max="8" value="3" required></label>
+        <label>Starting seed<input id="sim-seed" type="number" min="0" max="4294967196" value="42" required></label>
+        <label>Participation %<input id="sim-participation" type="number" min="0" max="100" value="100" required></label>
+      </div>
+      <label>Freight (paise/km)<input id="sim-freight" type="number" min="0" max="20000" value="50" required></label>
+      <label>Allocation solver<select id="sim-solver"><option value="cp_sat">CP-SAT</option><option>greedy</option>
+        <option value="minimum_cost_flow">Minimum cost flow</option></select></label>
+      <fieldset><legend>Strategies</legend>
+        <label class="checkbox"><input type="checkbox" name="strategy" value="A" checked> A · Reorder point</label>
+        <label class="checkbox"><input type="checkbox" name="strategy" value="B" checked> B · Forecasting</label>
+        <label class="checkbox"><input type="checkbox" name="strategy" value="C" checked> C · Redistribution</label>
+        <label class="checkbox"><input type="checkbox" name="strategy" value="D" checked> D · Complete system</label>
+        <label class="checkbox"><input id="sim-ablations" type="checkbox"> Compare component ablations</label>
+      </fieldset>
+      <details><summary>One-factor sensitivity</summary>
+        <label>Parameter<select id="sim-factor"><option value="">None</option>
+          <option value="participation">Participation (0–1)</option><option value="shops">Shops</option><option value="products">Products</option>
+          <option value="freight_paise_per_km">Freight (paise/km)</option><option value="sourcing_radius_km">Sourcing radius (km)</option>
+          <option value="platform_fee_rate">Platform fee rate (0–1)</option><option value="minimum_margin">Minimum margin (0–1)</option>
+          <option value="supplier_moq">Supplier MOQ (packs)</option><option value="forecast_multiplier">Forecast multiplier</option>
+          <option value="vehicle_capacity_packs">Vehicle capacity (packs)</option></select></label>
+        <label>Alternative value<input id="sim-alternative" type="number" step="any"></label>
+      </details>
+      <button id="sim-start" type="submit">Run experiment</button>
+    </form>
+    <section class="workspace" aria-label="Synthetic experiment results">
+      <div class="panel">
+        <h2>Synthetic experiment results</h2>
+        <p id="sim-message" role="status" aria-live="polite">Run a new comparison or open a saved experiment.</p>
+        <progress id="sim-progress" value="0" max="1" aria-label="Completed strategy days"></progress>
+        <div class="toolbar simulation-tools">
+          <label>Experiment ID<input id="sim-id" placeholder="Saved experiment ID"></label>
+          <button class="secondary" id="sim-open" type="button">Open</button>
+          <button class="secondary" id="sim-cancel" type="button" disabled>Cancel experiment</button>
+        </div>
+      </div>
+      <section id="sim-results" hidden>
+        <div class="toolbar"><h2>Strategy comparison</h2><button id="sim-csv" class="secondary">Download CSV</button>
+          <button id="sim-json" class="secondary">Download JSON</button></div>
+        <div id="sim-cards" class="metrics" aria-label="Selected metrics"></div>
+        <div class="panel detail">
+          <div class="toolbar">
+            <h3>Outcome by strategy</h3>
+            <label>Report<select id="sim-view"><option value="primary">Primary</option><option value="sensitivity">Sensitivity difference</option></select></label>
+            <label>Metric<select id="sim-metric"></select></label>
+          </div>
+          <div class="chart"><canvas id="sim-chart" role="img" aria-label="Metric comparison chart"></canvas></div>
+          <div class="table-scroll"><table id="sim-summary"></table></div>
+        </div>
+        <div class="panel detail">
+          <h3>Paired differences and ablations</h3><p class="muted">Differences use matched seeds. Confidence intervals describe variation across replications.</p>
+          <div class="table-scroll"><table id="sim-paired"></table></div>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

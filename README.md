@@ -79,6 +79,23 @@ it for a shared or production deployment.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
+## Phase 8 digital twin and strategy evaluation
+
+Phase 8 adds an isolated, synthetic event replay, four paired operating
+strategies, three ablations, eleven scenario presets, a one-factor sensitivity
+sweep and 10/20/50/100-shop stress runs. It runs in private simulation storage;
+it does not access or change operational inventory. Run a small comparison:
+
+```powershell
+python -m stockmesh.simulation.cli run .\data\phase8-demo --days 3 --seed 42 --replications 3 --ablations
+```
+
+Choose a new output directory for each CLI run. For an interactive run, start the API and
+open `/dashboard/simulation` with the administrator token. See
+[simulation architecture](SIMULATION.md), [measured results](EVALUATION_REPORT.md),
+and [final audit](FINAL_SYSTEM_REPORT.md). These are synthetic experiments,
+not observed retailer outcomes.
+
 `train` evaluates on separate chronological validation and test windows,
 selects a model using validation 7-day MAE (or the first requested horizon if
 7 days is not evaluated), then fits and saves the selected deployable model

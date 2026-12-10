@@ -1,0 +1,67 @@
+:root {
+  color-scheme: light;
+  font: 15px/1.5 "Segoe UI", sans-serif;
+  color: #19282b;
+  background: #eff3f0;
+  --accent: #23634d;
+  --muted: #4c605b;
+  --line: #d8e3dd;
+}
+* { box-sizing: border-box; }
+body { max-width: 1490px; margin: auto; padding: 24px clamp(12px, 3vw, 40px) 64px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(27px, 4vw, 42px); letter-spacing: -.035em; line-height: 1.1; }
+h2 { font-size: 19px; }
+h3 { font-size: 16px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+.masthead, .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+.masthead { padding: 8px 0 16px; }
+.brand { color: var(--accent); font-weight: 700; margin-bottom: 4px; }
+.masthead nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.panel { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.access { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin: 4px 0 18px; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+input, select, button { max-width: 100%; min-width: 0; padding: 7px 9px; border: 1px solid #bacdc1; border-radius: 7px; color: #19282b; background: #fff; font: inherit; }
+button { color: white; background: var(--accent); border-color: var(--accent); font-weight: 650; cursor: pointer; }
+button.secondary { color: var(--accent); background: #fff; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.layout { display: grid; grid-template-columns: minmax(198px, 238px) minmax(0, 1fr); align-items: start; gap: 18px; }
+.filters { display: grid; gap: 10px; }
+.from-through { display: grid; gap: 5px; min-width: 0; border: 1px solid var(--line); border-radius: 7px; margin: 0; }
+legend { color: var(--muted); font-size: 12px; }
+.checkbox { display: flex; gap: 6px; align-items: center; }
+.results-header nav { display: flex; gap: 8px 15px; flex-wrap: wrap; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.results-header nav a { font-weight: 600; text-decoration: none; padding: 3px 0; }
+.results-header nav a[aria-current] { text-decoration: underline 2px; }
+.muted, .definition { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.error { color: #9a3128; }
+.toolbar { margin: 14px 0; justify-content: start; }
+.toolbar h2, .toolbar h3 { margin-right: auto; }
+.export { display: flex; gap: 8px; align-items: center; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 10px; }
+.metric { min-width: 0; border-left: 3px solid #72a48b; }
+.metric h3 { font-size: 14px; overflow-wrap: anywhere; }
+.metric strong { display: block; font-size: 24px; margin: 2px 0 5px; overflow-wrap: anywhere; }
+.metric .basis { color: #2e6351; font-size: 12px; font-weight: 600; }
+.metric p + p { margin-top: 6px; }
+.detail { margin-top: 14px; }
+.chart { position: relative; height: 255px; }
+.funnel-step { display: grid; grid-template-columns: minmax(105px, 155px) minmax(0, 1fr) minmax(30px, auto);
+  gap: 10px; align-items: center; margin-top: 6px; color: var(--muted); }
+.funnel-step meter { width: 100%; accent-color: var(--accent); }
+.table-scroll { overflow: auto; max-height: 370px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+caption { text-align: left; font-weight: 650; }
+th, td { padding: 7px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: #edf4ef; color: #304b40; }
+.pager { display: flex; gap: 8px; margin-top: 8px; }
+#bi-actions { display: grid; gap: 10px; }
+#bi-actions p { margin: 5px 0; }
+[hidden] { display: none !important; }
+@media (max-width: 800px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(143px, 1fr)); }
+  .filters h2, .from-through { grid-column: 1 / -1; }
+  .from-through { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+}

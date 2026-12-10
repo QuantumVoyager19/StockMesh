@@ -1,0 +1,4 @@
+demo_key,canonical_product_id,order_number,quantity_ordered,quantity_received,ordered_at,expected_at,status,is_synthetic
+pune_shortage,1001,SYNTHETIC-DEMO-pune_shortage-1001,11,0,2026-11-30T10:00:00+05:30,2026-12-03T10:00:00+05:30,confirmed,true
+pune_shortage,1004,SYNTHETIC-DEMO-pune_shortage-1004,7,0,2026-11-30T10:00:00+05:30,2026-12-03T10:00:00+05:30,confirmed,true
+pune_shortage,1021,SYNTHETIC-DEMO-pune_shortage-1021,4,0,2026-11-30T10:00:00+05:30,2026-12-03T10:00:00+05:30,confirmed,true

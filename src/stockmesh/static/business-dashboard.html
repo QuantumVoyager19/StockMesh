@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business analytics · StockMesh</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/geo-assets/business-dashboard.css">
+  <script src="/geo-assets/chartjs/chart.umd.min.js" defer></script>
+  <script type="module" src="/geo-assets/business-dashboard.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div><p class="brand">StockMesh</p><h1>Business analytics</h1></div>
+    <nav aria-label="Dashboard navigation"><a href="/dashboard">Inventory dashboard</a><a href="/dashboard/map">Network map</a><a href="/dashboard/simulation">Digital twin</a></nav>
+  </header>
+  <main>
+    <form id="bi-access" class="panel access" aria-label="Report access">
+      <label>Audience<select id="bi-scope"><option value="shop">Shop</option><option value="admin">Administrator</option></select></label>
+      <label>Shop ID<input id="bi-shop" type="number" min="1" value="1"></label>
+      <label>API credential<input id="bi-token" type="password" autocomplete="off" required></label>
+      <button type="submit">Load report</button>
+    </form>
+    <div class="layout">
+      <aside class="panel filters">
+        <h2>Report filters</h2>
+        <fieldset class="from-through"><legend>Date range</legend>
+          <label>From<input id="bi-start" type="date"></label>
+          <label>Through<input id="bi-end" type="date"></label>
+        </fieldset>
+        <label>Product ID<input id="bi-product" type="number" min="1" placeholder="All products"></label>
+        <label>Category<input id="bi-category" type="search" maxlength="80" placeholder="All categories"></label>
+        <label>Supplier ID<input id="bi-supplier" type="search" maxlength="80" placeholder="All suppliers"></label>
+        <label>Transaction type<select id="bi-type"><option value="">All types</option><option value="transfer">Transfer</option><option value="procurement">Procurement</option></select></label>
+        <label>Transaction status<select id="bi-status"><option value="">All statuses</option>
+          <option value="awaiting_approval">Awaiting approval</option><option>approved</option><option>reserved</option>
+          <option>scheduled</option><option>dispatched</option><option value="partially_delivered">Partially delivered</option>
+          <option>delivered</option><option>completed</option><option>rejected</option><option>cancelled</option>
+          <option>expired</option><option>disputed</option><option>returned</option><option>failed</option>
+        </select></label>
+        <label>Forecast horizon<select id="bi-horizon"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+        <label>Trend interval<select id="bi-interval"><option value="day">Daily</option><option value="week" selected>Weekly (Monday start)</option><option value="month">Monthly</option></select></label>
+        <label class="checkbox"><input id="bi-compare" type="checkbox"> Compare previous period</label>
+        <details id="bi-environment" hidden>
+          <summary>Sourced environmental comparison</summary>
+          <label>Transaction ID<input id="bi-transaction-id" maxlength="64"></label>
+          <label>Independent distance (m)<input id="bi-independent-distance" type="number" min="1"></label>
+          <label>Equal-service distance source<input id="bi-distance-source" maxlength="250"></label>
+          <label>Emissions factor (g CO₂e/km)<input id="bi-co2e" type="number" min="0" step="any"></label>
+          <label>Emissions factor source<input id="bi-factor-source" maxlength="250"></label>
+        </details>
+        <button class="secondary" id="bi-refresh" type="button" disabled>Refresh report</button>
+      </aside>
+      <section class="workspace" aria-label="Business report">
+        <div class="panel results-header">
+          <nav id="bi-sections" aria-label="Report sections">
+            <a href="#overview" aria-current="page">Overview</a><a href="#finance">Financial</a>
+            <a href="#inventory">Inventory</a><a href="#demand">Demand</a><a href="#procurement">Procurement</a>
+            <a href="#logistics">Logistics</a><a href="#transactions">Transactions</a>
+            <a href="#sustainability">Sustainability</a><a href="#recommendations">Recommendations</a>
+          </nav>
+          <p id="bi-notice" role="status" aria-live="polite">Connect to load an authorized report.</p>
+          <p id="bi-metadata" class="muted"></p>
+        </div>
+        <div id="bi-results" hidden>
+          <div class="toolbar">
+            <h2 id="bi-heading">Overview</h2>
+            <label class="export">Export<select id="bi-export-type"><option value="">Current section</option>
+              <option value="settlements">Financial settlements</option><option value="slow-moving">Slow-moving inventory</option>
+              <option value="trends">Historical trends</option></select></label>
+            <button class="secondary" id="bi-export" type="button">Download CSV</button>
+          </div>
+          <div id="bi-metrics" class="metrics" aria-label="Report metrics"></div>
+          <section id="bi-funnel" class="panel detail" aria-label="Transaction conversion funnel" hidden></section>
+          <section id="bi-chart-panel" class="panel detail" hidden aria-labelledby="bi-chart-title">
+            <div class="toolbar"><h3 id="bi-chart-title">Historical trend</h3><label>Series<select id="bi-series"></select></label></div>
+            <div class="chart"><canvas id="bi-chart" role="img" aria-label="Historical trend chart"></canvas></div>
+            <details><summary>View chart data</summary><div class="table-scroll"><table id="bi-trend-table"></table></div></details>
+          </section>
+          <section id="bi-detail-panel" class="panel detail" hidden aria-labelledby="bi-detail-title">
+            <h3 id="bi-detail-title">Supporting records</h3>
+            <div class="table-scroll" tabindex="0" aria-label="Scrollable supporting records"><table id="bi-table"></table></div>
+            <div class="pager"><button id="bi-prev" class="secondary" type="button">Previous</button><button id="bi-next" class="secondary" type="button">Next</button></div>
+          </section>
+          <section id="bi-actions" aria-label="Recommended actions"></section>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

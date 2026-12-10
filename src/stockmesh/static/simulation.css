@@ -1,0 +1,7 @@
+.simulation-layout { grid-template-columns: minmax(225px, 295px) minmax(0, 1fr); }
+.simulation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.simulation-tools { align-items: end; }
+.simulation-tools label { flex: 1 1 250px; }
+.simulation-layout progress { height: 13px; width: 100%; accent-color: var(--accent); }
+.simulation-layout details label { margin-top: 6px; }
+@media (max-width: 800px) { .simulation-layout { grid-template-columns: minmax(0, 1fr); } }

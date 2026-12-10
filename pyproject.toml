@@ -12,12 +12,17 @@ dependencies = [
     "fastapi>=0.115",
     "joblib>=1.4",
     "matplotlib>=3.9",
+    "networkx>=3.2",
     "numpy>=1.26,<3",
+    "ortools>=9.14,<9.15; python_version < '3.14'",
+    "ortools>=9.15,<9.16; python_version >= '3.14'",
     "pandas>=2.2",
     "psycopg[binary]>=3.2",
+    "pydantic>=2",
     "python-multipart>=0.0.20",
     "rapidfuzz>=3.10",
     "scikit-learn>=1.6",
+    "scipy>=1.10",
     "uvicorn[standard]>=0.34",
     "xgboost-cpu>=2.1",
 ]
@@ -47,7 +52,7 @@ voice = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-stockmesh = ["static/*.html"]
+stockmesh = ["static/*.html", "static/*.js", "static/*.css", "static/leaflet/*", "static/leaflet/images/*", "static/chartjs/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

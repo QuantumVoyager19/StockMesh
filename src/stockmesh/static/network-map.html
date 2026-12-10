@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network map · StockMesh</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/geo-assets/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/geo-assets/leaflet/MarkerCluster.css">
+  <link rel="stylesheet" href="/geo-assets/leaflet/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="/geo-assets/network-map.css">
+  <script src="/geo-assets/leaflet/leaflet.js" defer></script>
+  <script src="/geo-assets/leaflet/leaflet-heat.js" defer></script>
+  <script src="/geo-assets/leaflet/leaflet.markercluster.js" defer></script>
+  <script type="module" src="/geo-assets/network-map.js"></script>
+</head>
+<body>
+  <header>
+    <div><h1>StockMesh network map</h1><p>Participating businesses, inventory forecasts and planned movements.</p></div>
+    <nav aria-label="Dashboard navigation"><a href="/dashboard">Inventory dashboard</a> · <a href="/dashboard/analytics">Business analytics</a> · <a href="/docs">API documentation</a></nav>
+  </header>
+  <form id="geo-connect" class="panel" aria-label="Map access">
+    <label>Access<select id="geo-scope"><option value="shop">Shop</option><option value="admin">Administrator</option></select></label>
+    <label>Shop ID<input id="geo-shop" type="number" min="1" value="1" required></label>
+    <label>API credential<input id="geo-token" type="password" required autocomplete="off"></label>
+    <button type="submit">Load map</button>
+    <button id="geo-refresh" type="button" disabled>Refresh</button>
+  </form>
+  <main class="map-layout">
+    <aside class="panel filters" aria-label="Map filters">
+      <label>Product ID<input id="geo-product" type="number" min="1" placeholder="All products"></label>
+      <label>Category<input id="geo-category" type="search" placeholder="All categories"></label>
+      <label>Business name<input id="geo-name" type="search" placeholder="Search businesses"></label>
+      <label>Source radius at map center (km)<input id="geo-radius" type="number" min="0.1" max="100" step="0.1"></label>
+      <label>Forecast horizon<select id="geo-horizon"><option value="1">1 day</option><option value="7" selected>7 days</option><option value="14">14 days</option><option value="30">30 days</option></select></label>
+      <label>Forecast freshness<select id="geo-freshness"><option value="">Any freshness</option><option>fresh</option><option>stale</option><option>missing</option><option value="inventory_changed">Stock changed</option></select></label>
+      <div class="dates"><label>From<input id="geo-start" type="date"></label><label>Through<input id="geo-end" type="date"></label></div>
+      <label>Heatmap metric<select id="geo-metric">
+        <option value="shortage">Estimated shortage</option><option value="surplus">Transferable surplus</option>
+        <option value="severity">Shortage severity</option><option value="predicted">Predicted demand</option>
+        <option value="unmet">Recorded unmet demand</option><option value="expiry_surplus">Expiry-sensitive surplus</option>
+      </select></label>
+      <label>Transaction status<select id="geo-transaction">
+        <option value="">All statuses</option><option>approved</option><option>reserved</option>
+        <option>scheduled</option><option>dispatched</option><option value="partially_delivered">Partially delivered</option>
+        <option>delivered</option><option>completed</option><option>cancelled</option><option>disputed</option>
+      </select></label>
+      <fieldset id="geo-layers"><legend>Visible layers</legend>
+        <label><input type="checkbox" value="shops" checked> Businesses</label>
+        <label><input type="checkbox" value="heat"> Heatmap</label>
+        <label><input type="checkbox" value="cells"> Neighbourhood cells</label>
+        <label><input type="checkbox" value="opportunities"> Opportunity zones</label>
+        <label><input type="checkbox" value="candidates" checked> Candidate edges</label>
+        <label><input type="checkbox" value="allocations" checked> Proposed transfers</label>
+        <label><input type="checkbox" value="procurement" checked> Suppliers and procurement</label>
+        <label><input type="checkbox" value="routes" checked> Planned routes</label>
+        <label><input type="checkbox" value="transactions" checked> Transactions</label>
+      </fieldset>
+    </aside>
+    <section class="panel map-panel" aria-label="Network map and feature results">
+      <div class="map-heading"><h2>Network</h2><p id="geo-status" role="status">Connect to load map layers.</p></div>
+      <div id="geo-map" aria-label="Interactive business network map" tabindex="0"></div>
+      <div class="legend" aria-label="Map legend">
+        <span>“+” Surplus</span><span>“−” Shortage</span><span>“=” Balanced</span><span>“?” Missing or stale</span>
+        <span>“S” Supplier</span><span>“D” Depot</span><span class="dash">Dashed: conceptual or schematic</span>
+      </div>
+      <p id="geo-heat-legend" class="legend" aria-live="polite"></p>
+      <details id="geo-preview-panel" hidden>
+        <summary>Administrator planning preview</summary>
+        <label>Phase 4 logistics request JSON<textarea id="geo-preview-json" rows="5" spellcheck="false"></textarea></label>
+        <button id="geo-preview" type="button">Compute preview</button>
+        <button id="geo-clear-preview" type="button" class="secondary">Clear preview</button>
+        <details><summary>Rejected candidates</summary><ul id="geo-rejections"></ul></details>
+      </details>
+      <div class="table-scroll">
+        <table><caption>Visible map features</caption>
+          <thead><tr><th>Feature</th><th>Layer</th><th>Status</th><th>Product</th><th>Quantity / detail</th></tr></thead>
+          <tbody id="geo-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+feature,importance
+rolling_mean_7,0.40383530106574717
+lag_14,0.36753889201206014
+lag_1,0.1670621767377277
+lag_7,0.04263796849061006
+rolling_mean_14,0.013915471759111448
+rolling_std_14,0.004449016358676797
+day_of_week,0.0004356535042025157
+month,7.546551965665756e-05
+is_weekend,5.0054552207631616e-05
+unmet_rolling_mean_7,0.0
+stockout_rate_14,0.0
+is_local_event,0.0
+shop_id,0.0
+canonical_product_id,0.0
+shop_size_factor,0.0
+category_code,0.0
