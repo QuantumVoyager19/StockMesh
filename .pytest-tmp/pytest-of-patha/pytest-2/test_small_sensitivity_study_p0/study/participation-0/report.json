@@ -1,0 +1,1030 @@
+{
+  "synthetic": true,
+  "config": {
+    "scenario": {
+      "name": "normal",
+      "days": 1,
+      "shops": 2,
+      "products": 1,
+      "participation": 0.0,
+      "freight_paise_per_km": 50,
+      "sourcing_radius_km": 8.0,
+      "platform_fee_rate": "0.01",
+      "minimum_margin": "0.02",
+      "supplier_moq": 1,
+      "vehicle_capacity_packs": 160,
+      "forecast_multiplier": 1.0,
+      "opening_budget_paise": 350000
+    },
+    "seed": 42,
+    "replications": 1,
+    "strategies": [
+      "A",
+      "D"
+    ],
+    "allocation_solver": "cp_sat",
+    "search_seconds": 0.25,
+    "ablations": false
+  },
+  "validated": true,
+  "control": "A",
+  "forecast_model": "Production moving_average fallback on closed-day synthetic observations",
+  "strategies": {
+    "A": "Conventional reorder point and safety stock",
+    "D": "Complete StockMesh with Phase 5 settlement"
+  },
+  "units": {
+    "requested_packs": "packs",
+    "fulfilled_packs": "packs",
+    "unfulfilled_packs": "packs",
+    "fulfilment": "ratio",
+    "stockout_events": "events",
+    "stockout_rate": "ratio",
+    "stockout_hours": "shop-product hours",
+    "expired_packs": "packs",
+    "wasted_packs": "packs",
+    "wastage_cost_paise": "paise",
+    "dead_stock_packs": "packs",
+    "blocked_capital_paise": "paise",
+    "inventory_turnover": "turns",
+    "retail_revenue_paise": "paise",
+    "gross_margin_paise": "paise",
+    "contribution_margin_paise": "paise",
+    "procurement_cost_paise": "paise",
+    "freight_paise": "paise",
+    "platform_fees_paise": "paise",
+    "closing_cash_paise": "paise",
+    "committed_cash_paise": "paise",
+    "closing_inventory_paise": "paise",
+    "net_asset_change_paise": "paise",
+    "successful_transfers": "shipments",
+    "redistributed_packs": "packs",
+    "supplier_fulfilment": "ratio",
+    "on_time_delivery": "ratio",
+    "closing_transit_packs": "packs",
+    "solver_seconds": "seconds",
+    "runtime_seconds": "seconds",
+    "planned_route_distance_m": "metres",
+    "candidate_edges": "edges",
+    "peak_candidate_edges": "edges",
+    "supplier_deliveries": "shipments",
+    "supplier_cancellations": "orders",
+    "phase5_approved_groups": "groups",
+    "phase5_completed_groups": "groups"
+  },
+  "runs": [
+    {
+      "strategy": "A",
+      "seed": 42,
+      "external_fingerprint": "c95cd947e40314b2cc6296c99a262b57f32764ab3ab3c988bcfc285f549220d7",
+      "metrics": {
+        "requested_packs": 15,
+        "fulfilled_packs": 15,
+        "unfulfilled_packs": 0,
+        "fulfilment": 1.0,
+        "stockout_events": 0,
+        "stockout_rate": 0.0,
+        "stockout_hours": 0.0,
+        "expired_packs": 0,
+        "wasted_packs": 0,
+        "wastage_cost_paise": 0,
+        "dead_stock_packs": 0,
+        "blocked_capital_paise": 0,
+        "inventory_turnover": 0.12552301255230125,
+        "retail_revenue_paise": 48000,
+        "gross_margin_paise": 7840,
+        "contribution_margin_paise": 7530,
+        "procurement_cost_paise": 68432,
+        "freight_paise": 310,
+        "platform_fees_paise": 0,
+        "closing_cash_paise": 679258,
+        "committed_cash_paise": 0,
+        "closing_inventory_paise": 337500,
+        "net_asset_change_paise": 8958,
+        "successful_transfers": 0,
+        "redistributed_packs": 0,
+        "supplier_fulfilment": 1.0,
+        "on_time_delivery": 1.0,
+        "closing_transit_packs": 0,
+        "solver_seconds": 0,
+        "runtime_seconds": 0.0008286999945994467,
+        "planned_route_distance_m": null,
+        "candidate_edges": 0,
+        "peak_candidate_edges": 0,
+        "supplier_deliveries": 1,
+        "supplier_cancellations": 0,
+        "phase5_approved_groups": 0,
+        "phase5_completed_groups": 0
+      },
+      "diagnostics": {
+        "supplier_outcomes": 1,
+        "supplier_deliveries": 1,
+        "on_time": 1,
+        "requested": 15,
+        "served": 15,
+        "demand_events": 4
+      },
+      "validation": {
+        "inventory": true,
+        "reservations": true,
+        "cash": true,
+        "internal_transfers": true,
+        "demand": true
+      },
+      "execution_audit": {}
+    },
+    {
+      "strategy": "D",
+      "seed": 42,
+      "external_fingerprint": "c95cd947e40314b2cc6296c99a262b57f32764ab3ab3c988bcfc285f549220d7",
+      "metrics": {
+        "requested_packs": 15,
+        "fulfilled_packs": 15,
+        "unfulfilled_packs": 0,
+        "fulfilment": 1.0,
+        "stockout_events": 0,
+        "stockout_rate": 0.0,
+        "stockout_hours": 0.0,
+        "expired_packs": 0,
+        "wasted_packs": 0,
+        "wastage_cost_paise": 0,
+        "dead_stock_packs": 0,
+        "blocked_capital_paise": 0,
+        "inventory_turnover": 0.12552301255230125,
+        "retail_revenue_paise": 48000,
+        "gross_margin_paise": 7840,
+        "contribution_margin_paise": 7530,
+        "procurement_cost_paise": 68432,
+        "freight_paise": 310,
+        "platform_fees_paise": 0,
+        "closing_cash_paise": 679258,
+        "committed_cash_paise": 0,
+        "closing_inventory_paise": 337500,
+        "net_asset_change_paise": 8958,
+        "successful_transfers": 0,
+        "redistributed_packs": 0,
+        "supplier_fulfilment": 1.0,
+        "on_time_delivery": 1.0,
+        "closing_transit_packs": 0,
+        "solver_seconds": 0,
+        "runtime_seconds": 0.04963520000455901,
+        "planned_route_distance_m": 0,
+        "candidate_edges": 0,
+        "peak_candidate_edges": 0,
+        "supplier_deliveries": 1,
+        "supplier_cancellations": 0,
+        "phase5_approved_groups": 0,
+        "phase5_completed_groups": 0
+      },
+      "diagnostics": {
+        "independent_fallback_shop_days": 2,
+        "supplier_outcomes": 1,
+        "supplier_deliveries": 1,
+        "on_time": 1,
+        "requested": 15,
+        "served": 15,
+        "demand_events": 4
+      },
+      "validation": {
+        "inventory": true,
+        "reservations": true,
+        "cash": true,
+        "internal_transfers": true,
+        "demand": true
+      },
+      "execution_audit": {
+        "ledger_reconciled": true,
+        "map_shops": 2,
+        "completed_map_features": 0,
+        "phase7_settled_paise": 0,
+        "phase7_outstanding_paise": 0,
+        "routes": 0,
+        "route_distance_m": 0
+      }
+    }
+  ],
+  "summary": {
+    "A": {
+      "requested_packs": {
+        "n": 1,
+        "mean": 15,
+        "median": 15,
+        "stddev": null,
+        "ci95": null
+      },
+      "fulfilled_packs": {
+        "n": 1,
+        "mean": 15,
+        "median": 15,
+        "stddev": null,
+        "ci95": null
+      },
+      "unfulfilled_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "fulfilment": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_events": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_rate": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_hours": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "expired_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "wasted_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "wastage_cost_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "dead_stock_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "blocked_capital_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "inventory_turnover": {
+        "n": 1,
+        "mean": 0.12552301255230125,
+        "median": 0.12552301255230125,
+        "stddev": null,
+        "ci95": null
+      },
+      "retail_revenue_paise": {
+        "n": 1,
+        "mean": 48000,
+        "median": 48000,
+        "stddev": null,
+        "ci95": null
+      },
+      "gross_margin_paise": {
+        "n": 1,
+        "mean": 7840,
+        "median": 7840,
+        "stddev": null,
+        "ci95": null
+      },
+      "contribution_margin_paise": {
+        "n": 1,
+        "mean": 7530,
+        "median": 7530,
+        "stddev": null,
+        "ci95": null
+      },
+      "procurement_cost_paise": {
+        "n": 1,
+        "mean": 68432,
+        "median": 68432,
+        "stddev": null,
+        "ci95": null
+      },
+      "freight_paise": {
+        "n": 1,
+        "mean": 310,
+        "median": 310,
+        "stddev": null,
+        "ci95": null
+      },
+      "platform_fees_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_cash_paise": {
+        "n": 1,
+        "mean": 679258,
+        "median": 679258,
+        "stddev": null,
+        "ci95": null
+      },
+      "committed_cash_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_inventory_paise": {
+        "n": 1,
+        "mean": 337500,
+        "median": 337500,
+        "stddev": null,
+        "ci95": null
+      },
+      "net_asset_change_paise": {
+        "n": 1,
+        "mean": 8958,
+        "median": 8958,
+        "stddev": null,
+        "ci95": null
+      },
+      "successful_transfers": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "redistributed_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_fulfilment": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "on_time_delivery": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_transit_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "solver_seconds": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "runtime_seconds": {
+        "n": 1,
+        "mean": 0.0008286999945994467,
+        "median": 0.0008286999945994467,
+        "stddev": null,
+        "ci95": null
+      },
+      "planned_route_distance_m": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "stddev": null,
+        "ci95": null
+      },
+      "candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "peak_candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_deliveries": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_cancellations": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "phase5_approved_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "phase5_completed_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      }
+    },
+    "D": {
+      "requested_packs": {
+        "n": 1,
+        "mean": 15,
+        "median": 15,
+        "stddev": null,
+        "ci95": null
+      },
+      "fulfilled_packs": {
+        "n": 1,
+        "mean": 15,
+        "median": 15,
+        "stddev": null,
+        "ci95": null
+      },
+      "unfulfilled_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "fulfilment": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_events": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_rate": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "stockout_hours": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "expired_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "wasted_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "wastage_cost_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "dead_stock_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "blocked_capital_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "inventory_turnover": {
+        "n": 1,
+        "mean": 0.12552301255230125,
+        "median": 0.12552301255230125,
+        "stddev": null,
+        "ci95": null
+      },
+      "retail_revenue_paise": {
+        "n": 1,
+        "mean": 48000,
+        "median": 48000,
+        "stddev": null,
+        "ci95": null
+      },
+      "gross_margin_paise": {
+        "n": 1,
+        "mean": 7840,
+        "median": 7840,
+        "stddev": null,
+        "ci95": null
+      },
+      "contribution_margin_paise": {
+        "n": 1,
+        "mean": 7530,
+        "median": 7530,
+        "stddev": null,
+        "ci95": null
+      },
+      "procurement_cost_paise": {
+        "n": 1,
+        "mean": 68432,
+        "median": 68432,
+        "stddev": null,
+        "ci95": null
+      },
+      "freight_paise": {
+        "n": 1,
+        "mean": 310,
+        "median": 310,
+        "stddev": null,
+        "ci95": null
+      },
+      "platform_fees_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_cash_paise": {
+        "n": 1,
+        "mean": 679258,
+        "median": 679258,
+        "stddev": null,
+        "ci95": null
+      },
+      "committed_cash_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_inventory_paise": {
+        "n": 1,
+        "mean": 337500,
+        "median": 337500,
+        "stddev": null,
+        "ci95": null
+      },
+      "net_asset_change_paise": {
+        "n": 1,
+        "mean": 8958,
+        "median": 8958,
+        "stddev": null,
+        "ci95": null
+      },
+      "successful_transfers": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "redistributed_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_fulfilment": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "on_time_delivery": {
+        "n": 1,
+        "mean": 1.0,
+        "median": 1.0,
+        "stddev": null,
+        "ci95": null
+      },
+      "closing_transit_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "solver_seconds": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "runtime_seconds": {
+        "n": 1,
+        "mean": 0.04963520000455901,
+        "median": 0.04963520000455901,
+        "stddev": null,
+        "ci95": null
+      },
+      "planned_route_distance_m": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "peak_candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_deliveries": {
+        "n": 1,
+        "mean": 1,
+        "median": 1,
+        "stddev": null,
+        "ci95": null
+      },
+      "supplier_cancellations": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "phase5_approved_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      },
+      "phase5_completed_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null
+      }
+    }
+  },
+  "paired_differences": {
+    "D vs A": {
+      "requested_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "fulfilled_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "unfulfilled_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "fulfilment": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "stockout_events": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "stockout_rate": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "stockout_hours": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "expired_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "wasted_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "wastage_cost_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "dead_stock_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "blocked_capital_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "inventory_turnover": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "retail_revenue_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "gross_margin_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "contribution_margin_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "procurement_cost_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "freight_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "platform_fees_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "closing_cash_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "committed_cash_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "closing_inventory_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "net_asset_change_paise": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "successful_transfers": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "redistributed_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "supplier_fulfilment": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "on_time_delivery": {
+        "n": 1,
+        "mean": 0.0,
+        "median": 0.0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "closing_transit_packs": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "solver_seconds": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "runtime_seconds": {
+        "n": 1,
+        "mean": 0.048806500009959564,
+        "median": 0.048806500009959564,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "planned_route_distance_m": {
+        "n": 0,
+        "mean": null,
+        "median": null,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "peak_candidate_edges": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "supplier_deliveries": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": 0.0
+      },
+      "supplier_cancellations": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "phase5_approved_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      },
+      "phase5_completed_groups": {
+        "n": 1,
+        "mean": 0,
+        "median": 0,
+        "stddev": null,
+        "ci95": null,
+        "relative_change_pct": null
+      }
+    }
+  }
+}

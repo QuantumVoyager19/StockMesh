@@ -661,3 +661,259 @@ three architecture/integration documents. Added `tests/test_procurement.py`,
 `tests/test_procurement_integration.py`, and
 `scripts/benchmark_procurement.py`. No dependency or database schema changes
 were needed.
+
+## Phase 4 logistics and routing
+
+`POST /admin/optimization/logistics` takes an administrator token and a
+`LogisticsRequest`. It runs the existing Phase 2 allocation and Phase 3
+procurement pipeline against one current network snapshot. Phase 4 uses
+`InventoryAllocation.quantity` and each Phase 3 `QuotedPurchase.quantity`,
+validates the procurement totals against the reported shortages, and creates
+one pickup/delivery pair per proposal line.
+
+Transfer IDs use `transfer:<donor shop-product ID>:<receiver shop-product ID>`.
+Wholesale IDs use `procurement:<order number>:<quote line number>:<recipient
+shop-product ID>`, with the supplier and quote ID also carried on the shipment.
+Order and line numbers are scoped to the current proposal response.
+Multiple products can share the same trip and retain their own quantities,
+packing dimensions, loading/unloading events and allocated cost. Every
+shipment has `state: proposed` and retains its upstream pending approval
+status. The endpoint has no booking, inventory, payment or dispatch writes.
+
+### Request and response
+
+The full sample request is generated from the seeded synthetic Pune fixture:
+
+```powershell
+$payload = .\.venv\Scripts\python.exe scripts/benchmark_logistics.py --example-request --temp-parent .venv | Out-String
+$admin = @{ 'X-Admin-Token' = $env:STOCKMESH_ADMIN_TOKEN }
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8000/admin/optimization/logistics' `
+  -ContentType 'application/json' -Headers $admin -Body $payload
+```
+
+The example uses the isolated December 9, 2026 fixture and its shop IDs.
+An API run should use the actual network IDs and current quote dates. The
+script's benchmark itself is self-contained and needs only SQLite.
+
+| Input | Contract |
+| --- | --- |
+| `procurement` | The existing Phase 3 request, including its nested Phase 2 policy, explicit supplier terms and budgets. Use empty supplier terms for transfer-only planning. |
+| `planning_start` | Timezone-aware ISO timestamp. Operational windows use integer seconds from this reference, up to seven days. |
+| `locations` | Depot and supplier coordinates keyed by location ID. Supplier IDs use `supplier:<supplier_id>`. Shops use authoritative `shop:<shop_id>` coordinates from the network. |
+| `stop_terms` | Pickup and/or delivery terms per location. Each provides an inclusive window, service seconds and a handling charge in paise. Supplier pickup terms represent the supplier's actual collection availability. |
+| `cargo` | Map canonical product ID to normalized quantity unit, grams per unit, mL per unit, ambient/chilled/frozen storage class and optional expiry requirement. Missing or conflicting dimensions block a shipment. |
+| `shipments` | Optional overrides keyed by proposal ID. An override can supply pickup/delivery terms, priority from 1 to 100, an explicit expiry timestamp and additional handling expense. Upstream deadlines and expiry always cap overrides. |
+| `fleet` | Unique vehicle IDs, start/end depots, integer gram/mL capacities, one storage class per vehicle, operating window, distance and duration limits, and rates in paise per activation, km and minute. |
+| `matrix` | Select `supplied`, `haversine` or `osrm`. OSRM is explicitly selected and configured on the server. |
+| Routing and allocation policy | Select `independent`, `nearest_neighbour` or default `ortools`, a search budget, up to eight re-optimization rounds, a variable-cost basis, and whether worse-off participation is rejected or flagged. |
+
+The payload returns ordered depot, pickup and delivery stops, aware arrival
+and departure timestamps, per-stop vehicle loads, route distance, travel
+and service time, trip duration, peak utilization, and exact paise costs and
+shares. The response also includes source shipments, revised merchant
+economics, same-shipment consolidation savings, explicit unscheduled reasons,
+solver status, backend status, solver and planning times, upstream statuses
+and matrix provenance. OSRM route coordinates are optional longitude/latitude
+pairs. The full `LogisticsRequest` and `LogisticsResult` schemas appear in
+`/openapi.json` and `/docs`.
+
+Selected output from the synthetic OR-Tools plan:
+
+```json
+{
+  "status": "FEASIBLE",
+  "method": "ortools",
+  "matrix_provenance": "haversine_estimate",
+  "total_logistics_paise": 352,
+  "estimated_consolidation_savings_paise": 251,
+  "routes": [{
+    "distance_m": 4023,
+    "travel_seconds": 581,
+    "service_seconds": 480,
+    "number_of_stops": 4,
+    "road_geometry": null
+  }],
+  "unscheduled": []
+}
+```
+
+### Matrix providers and OSRM configuration
+
+- **Supplied** uses one unique `location_ids` list and matching square
+  `distances_m` and `durations_seconds` arrays. Diagonals are zero. An
+  unreachable arc is null in both arrays. The arrays are directed, and
+  unused named locations are allowed.
+- **Haversine** uses the Phase 1 great-circle function. The caller supplies
+  an explicit `approximate_speed_kmph`. Distances and time round upward to
+  metres and seconds. The result is labelled as a simulation. It carries
+  no road geometry.
+- **OSRM** uses the Table service with distance and duration annotations, no
+  OSRM straight-line fallback, finite validated distances/times, and a
+  five-minute process-local cache bucket for coordinate matrices. Set
+  `STOCKMESH_OSRM_URL` to the authorized HTTPS or trusted internal HTTP
+  operator-configured base URL. Phase 4 does not accept a caller-supplied
+  provider URL. The client sends numerical coordinates and routing options
+  only, disables redirects, and applies the configured timeout. Returned
+  null legs remain unreachable. An OSRM failure returns a diagnostic unless
+  the caller expressly opts into offline fallback and supplies a speed.
+  That fallback is labelled `haversine_fallback_after_osrm_failure`.
+  `include_road_geometry: true` makes a separate optional Route request
+  for each accepted trip. Geometry failure leaves the matrix-based plan
+  intact with a diagnostic. [OSRM HTTP API](https://project-osrm.org/docs/v26.4.0/http)
+
+### Routing, costing and validation
+
+RoutingModel assigns a shipment's two events to the same vehicle. Both
+events must be active together, and a separate sequence dimension makes
+pickup-before-delivery strict even on zero-length arcs. Weight and volume
+dimensions add positive pickup loads and subtract delivery loads. Each
+vehicle starts and ends empty, has separate distance and duty limits, and
+can operate only in the configured availability window. The time dimension
+adds source service time to travel and allows waiting. Completion of
+pickup and delivery service must be in its window. The builder caps delivery
+time by upstream deadlines, explicit expiry and quote shelf life, and caps
+supplier pickup by quote validity. A class-specific vehicle may share
+compatible wholesale and transfer shipments. Mixed temperature classes
+require separate vehicles in this model.
+
+For a candidate sequence, distance is the sum of every directed travelled
+leg, including both depot legs. Estimated trip duration includes driving,
+service and necessary waiting. The independent validator rebuilds the
+earliest possible finish and latest corresponding departure, preventing
+avoidable paid depot waiting. Costs are:
+
+```text
+trip = activation
+     + ceil(sum(leg metres) × paise per km / 1000)
+     + ceil(trip seconds × paise per minute / 60)
+     + sum(pickup handling + delivery handling + explicit extras)
+```
+
+Unactivated vehicles incur no cost or depot movement. RoutingModel uses a
+factor of 3,000 to represent distance and time charges without per-arc
+rounding. A dropped pickup costs its priority multiplied by one more than
+the upper bound on total scaled trip expenses, and its delivered pair drops
+with it. Thus one priority point outweighs any logistics cost difference in
+the model. Within the same priority score the search minimizes scaled
+freight before final route-level paisa rounding. Priority score is a
+weighted sum, so several low-priority shipments can outweigh one higher
+priority shipment. The solver uses parallel cheapest insertion, Guided
+Local Search, sorted inputs and a bounded search. It reports `FEASIBLE`
+for heuristic incumbents. Final business checks can narrow the eligible
+set, so sequential plans carry no claim of global combined optimality.
+
+Independent delivery allows one shipment per available vehicle. Nearest
+neighbour appends the highest-priority nearest feasible pickup and its
+delivery to each vehicle's sequence. Both use the same fleet, route
+validator and rate cards. The standalone cost used for participation
+comparison is the cheapest feasible individual trip per covered shipment.
+It is a counterfactual where a vehicle can be reused across separately
+evaluated trips, rather than a simultaneous fleet plan.
+
+Fixed activation is shared equally per shipment. The caller selects
+weight, volume, standalone direct cost, or weight times directed pickup-to-
+delivery distance for the variable distance and time pools. Known all-zero
+weights split equally. Missing direct weights required by a selected basis
+block the affected route. Each shipment pays its own handling. Deterministic
+cumulative-floor allocation reconciles all four cost components exactly.
+By default a shop whose total route share exceeds its equivalent standalone
+cost is excluded. The flag policy retains the route with an explanation.
+Unknown counterfactual savings stay unknown.
+
+The financial check reuses accepted Phase 2 transfer subtotal, expected
+retail revenue, supplier cost and platform fee while replacing estimated
+freight. It checks both parties' existing margin and profit floors.
+For wholesale orders it preserves Phase 3 product/discount shares and
+platform fees, replaces quoted freight, and re-estimates served-quantity
+retail profit, holding risk, and total shop budget. Collective procurement
+savings are recalculated against the Phase 3 individual landed alternative
+only when the full shop basket is routed. An incomplete supplier order is
+held as a group and flagged for procurement re-optimization, preserving
+MOQ/tier validity. Each routing retry rebuilds costs and shares for the
+remaining shipments. If the bounded retries end without a validated
+result, affected shipments remain unresolved and tentative routes are
+withheld. Unrouted transfers are explicitly flagged when wholesale
+quantities still depend on the Phase 2 proposals.
+
+### Verification and benchmark
+
+```powershell
+$env:DATABASE_URL = "sqlite:///.venv/pytest-logistics-app-$PID.sqlite"
+.\.venv\Scripts\python.exe -m pytest -q --basetemp ".venv/pytest-logistics-$PID" -p no:cacheprovider
+.\.venv\Scripts\python.exe scripts/benchmark_logistics.py --repeat 10 --temp-parent .venv
+```
+
+The benchmark used the same 39-pack peer transfer and six-pack wholesale
+proposal, two chilled vehicles, rate cards, and offline 25 km/h matrix in
+all three modes. Each method routed both shipments, so costs are comparable.
+Profit here is the recipient's combined projected transfer and procurement
+profit. These figures are synthetic estimates.
+
+| Method | Routed / unscheduled | Trips | Distance km | Drive seconds | Logistics INR | Peak weight / volume | Expected recipient profit INR | Median solver ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Independent | 2 / 0 | 2 | 7.789 | 1124 | 6.03 | 53.62% / 63.38% | 127.11 | 0.032 |
+| Nearest neighbour | 2 / 0 | 1 | 7.029 | 1014 | 4.71 | 53.62% / 63.38% | 128.43 | 0.031 |
+| OR-Tools | 2 / 0 | 1 | 4.023 | 581 | 3.52 | 61.88% / 73.12% | 129.62 | 101.237 |
+
+The full Windows regression suite passed **171 tests**, including 143
+existing tests. OR-Tools' Python 3.14 bindings emitted three SWIG import
+deprecation warnings. There were no test failures.
+
+Native PostgreSQL 16.16 verification applied migrations 001–005 and
+loaded the synthetic Pune fixture. The authenticated endpoint returned one
+consolidated trip with both proposed shipments and an exactly reconciled
+352-paise cost. Inventory, movement and incoming purchase records matched
+before and after. The disposable server was stopped. OSRM table, failure,
+cache and geometry behavior were checked with offline mocks. No live OSRM
+server was required or tested. Docker Compose was unavailable on this host.
+
+Added `logistics_schemas.py`, `logistics_shipments.py`,
+`logistics_matrix.py`, `logistics_routes.py`, `logistics_solver.py`,
+`logistics_economics.py` and `logistics.py`. Updated the existing
+Haversine function's structural point type, API wiring and project docs.
+Added the logistics unit and API integration tests and the synthetic
+benchmark. Existing dependencies and database migrations were sufficient.
+
+## Phase 5 execution boundary
+
+The Phase 1–4 endpoints remain planning interfaces. The separate administrator
+execution API recomputes them, creates a versioned proposal, and requires
+shop approval before stock or purchase-order changes. Dispatch, handover,
+reservation, expiry and financial reconciliation are documented with the
+state machine and reproducible synthetic demonstration in
+[Transaction lifecycle](TRANSACTIONS.md).
+
+## Phase 6 geospatial intelligence
+
+The admin preview uses the Phase 1 weighted NetworkX graph, validated Phase 2
+allocations, Phase 3 supplier orders and Phase 4 logistics geometry. Candidate
+edges, selected transfers and transaction statuses have separate feature types.
+Map reads use persisted alert-refresh analytics and Phase 5 transaction
+projections. Forecast freshness and the inventory movement watermark withhold
+outdated predictions. Shop-facing neighbourhood cells apply a minimum cohort
+and expose coarse summaries. The spatial benchmark measures equivalent 5 km
+queries on SQLite and PostgreSQL with and without PostGIS.
+[Geospatial contracts, calculations and benchmark](GEOSPATIAL.md)
+
+## Phase 7 impact analytics
+
+The analytics layer reads approved planning snapshots and Phase 5 execution
+and settlement ledgers. Phase 3 and Phase 4 savings remain comparable
+planning estimates. Verified handover establishes redistributed quantity,
+and posted cash and obligations reconcile separately from retail projections.
+Historic comparisons require sufficient compatible observations.
+[Business metrics, benchmarks and reporting contract](BUSINESS_ANALYTICS.md)
+
+## Phase 8 experimental evaluation
+
+The digital twin reuses the production forecast and optimization services
+through simulation adapters and a separate SQLite transaction ledger. Four
+paired strategies and three component ablations use the same pre-generated
+customer and supplier events. Scenario and sensitivity sweeps are explicit
+CLI operations; the dashboard API runs only bounded jobs. Metrics distinguish
+recorded sales from latent requests, internal transfers from network revenue,
+projected retail opportunity from recorded gross margin, and physical stock
+from in-transit stock. `EVALUATION_REPORT.md` reports measured synthetic
+outcomes, including cases where the baseline outperforms StockMesh. No result
+is a claim about actual retailer performance. See `SIMULATION.md` for formulas
+and limits.

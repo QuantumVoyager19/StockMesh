@@ -11,16 +11,24 @@ from typing import Literal
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from stockmesh.db.database import Database
 from stockmesh.db.migrate import migrate
 from stockmesh.db.seed import seed_demo_data
+from stockmesh.api.business_routes import business_router
+from stockmesh.api.execution_routes import execution_router
+from stockmesh.api.geo_routes import geo_router
+from stockmesh.api.simulation_routes import simulation_router
+from stockmesh.services.execution import expire_transactions
 from stockmesh.catalog.matching import match_shop_product
 from stockmesh.forecasting.data import load_training_data
 from stockmesh.forecasting.evaluation import train_and_evaluate
 from stockmesh.optimization.allocation import allocate_inventory
 from stockmesh.optimization.allocation_schemas import AllocationRequest, AllocationResult
 from stockmesh.optimization.graph import build_business_graph
+from stockmesh.optimization.logistics import plan_logistics
+from stockmesh.optimization.logistics_schemas import LogisticsRequest, LogisticsResult
 from stockmesh.optimization.procurement import plan_procurement
 from stockmesh.optimization.procurement_schemas import ProcurementRequest, ProcurementResult
 from stockmesh.optimization.schemas import OptimizationPolicy, OptimizationResult
@@ -177,6 +185,10 @@ def create_app(database: Database | None = None) -> FastAPI:
                 coalesce=True,
                 replace_existing=True,
             )
+            scheduler.add_job(
+                expire_transactions, "interval", minutes=1, args=[app_instance.state.database],
+                id="execution-expiration", max_instances=1, coalesce=True, replace_existing=True,
+            )
             scheduler.start()
         app_instance.state.scheduler = scheduler
         try:
@@ -200,6 +212,11 @@ def create_app(database: Database | None = None) -> FastAPI:
         app.state.database.demo_mode and configured_demo_mode in {"true", "1", "yes"}
     )
     migrate(app.state.database)
+    app.include_router(execution_router(_database, _admin_access, _shop_access))
+    app.include_router(geo_router(_database, _admin_access, _shop_access))
+    app.include_router(business_router(_database, _admin_access, _shop_access))
+    app.include_router(simulation_router(_admin_access))
+    app.mount("/geo-assets", StaticFiles(directory=Path(__file__).resolve().parents[1] / "static"), name="geo-assets")
 
     @app.exception_handler(InventoryNotFound)
     async def inventory_not_found_handler(_request, error):
@@ -782,9 +799,10 @@ def create_app(database: Database | None = None) -> FastAPI:
         shop_id: int,
         _scope: None = Depends(_shop_access),
         db: Database = Depends(_database),
+        horizon_days: int = Query(default=7, ge=1, le=30),
     ):
         _ensure_shop(db, shop_id)
-        return {"shop_id": shop_id, "created_alerts": refresh_alerts(db, shop_id)}
+        return {"shop_id": shop_id, "created_alerts": refresh_alerts(db, shop_id, requested_horizon_days=horizon_days)}
 
     @app.get("/admin/network/analysis", dependencies=[Depends(_admin_access)])
     def network_analysis(
@@ -815,6 +833,15 @@ def create_app(database: Database | None = None) -> FastAPI:
         network = analyze_network_inventory(db, requested_horizon_days=request.allocation.policy.horizon_days)
         allocation = allocate_inventory(network, request.allocation)
         return plan_procurement(network, allocation, request)
+
+    @app.post("/admin/optimization/logistics", dependencies=[Depends(_admin_access)])
+    def logistics_recommendations(
+        request: LogisticsRequest, db: Database = Depends(_database)
+    ) -> LogisticsResult:
+        network = analyze_network_inventory(
+            db, requested_horizon_days=request.procurement.allocation.policy.horizon_days
+        )
+        return plan_logistics(network, request)
 
     @app.post("/admin/demo/seed", dependencies=[Depends(_admin_access)])
     def seed_demo(db: Database = Depends(_database)):

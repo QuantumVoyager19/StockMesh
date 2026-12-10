@@ -7,6 +7,13 @@ returns capacity-constrained, read-only plans with expected economics.
 [Phase 3 procurement](OPTIMIZATION.md#phase-3-collective-procurement) uses
 Phase 2 remaining shortages, explicit supplier quotations, and shop budgets
 through `POST /admin/optimization/procurement` with `X-Admin-Token`.
+[Phase 4 logistics](OPTIMIZATION.md#phase-4-logistics-and-routing) uses
+the Phase 2 and Phase 3 proposals to produce read-only pickup and delivery
+routes through `POST /admin/optimization/logistics` with the same token.
+[Phase 5 transaction execution](TRANSACTIONS.md) converts a freshly computed
+plan into a separately approved internal transaction through
+`POST /admin/execution/transactions`. It uses versioned shop approvals,
+idempotent stock operations and verified handover.
 [Phase 1 optimization](OPTIMIZATION.md) describes the read-only candidate
 endpoint, policy inputs, and Python graph interface. Inventory movement
 authority stays with the platform's approval and execution workflow.
@@ -202,6 +209,7 @@ be treated as real-world inventory or executed as real transactions.
 | `GET /admin/network/analysis?horizon_days=7` | Administrator token | Network-level integration response |
 | `POST /admin/optimization/allocations` | Administrator token | Read-only allocation using greedy, Minimum Cost Flow, or CP-SAT |
 | `POST /admin/optimization/procurement` | Administrator token | Read-only CP-SAT wholesale recommendations, individual comparisons, and residual shortages |
+| `POST /admin/optimization/logistics` | Administrator token | Proposed vehicle routes, exact logistics shares and revised margins |
 | `POST /admin/models/train` | Administrator token | Evaluate and persist a forecast model |
 | `GET /admin/models/evaluation` | Administrator token | Model metadata and holdout metrics |
 
@@ -312,9 +320,80 @@ unsupported size/type, `422` for invalid input, and `503` when an optional
 runtime is unavailable.
 
 The optimizer exposes pairwise proposals, network allocation plans, and
-collective procurement recommendations. Its procurement response keeps
-proposed transfers distinct from confirmed incoming orders. The platform
-retains supplier execution, pricing negotiation, routing, and transfer
-transaction authority. Apply any approved transfer
+collective procurement and vehicle route recommendations. Procurement keeps
+proposed transfers distinct from confirmed incoming orders. Logistics creates
+traceable proposed shipments and reports missing physical or route evidence.
+The platform retains actual dispatch, supplier execution, pricing negotiation
+and transfer transaction authority. Apply any approved transfer
 only through the platform's authorized workflow with source-stock checks and
 idempotency keys.
+
+## Phase 6 map and spatial API
+
+Open `/dashboard/map` from the inventory dashboard. Administrator requests
+under `/admin/geo` use the existing `X-Admin-Token` header. Shop requests
+under `/shops/{shop_id}/geo` require a matching Bearer shop key. Use the
+explicit admin preview with a Phase 4 `LogisticsRequest` for proposed layers.
+The map status, businesses, heat, opportunities and transaction GETs query
+existing tables and materialized analytics. Run the existing alert refresh
+after applying migration `007` to initialize a populated database.
+[Geospatial API, example GeoJSON and local integration](GEOSPATIAL.md)
+
+## Phase 7 business analytics API
+
+Use `GET /admin/analytics` for an authorized network report or
+`GET /shops/{shop_id}/analytics` with a matching shop API key.
+Section paths return a focused view, and the `reports/{name}.csv`
+paths export the same filtered calculations. The browser interface is at
+`/dashboard/analytics`. Period analytics keep stock, projected financials
+and posted settlement distinct.
+[Schemas, filters, reconciliation and demo](BUSINESS_ANALYTICS.md)
+
+## Phase 8 digital twin
+
+The independent synthetic simulation API is administrator-only:
+
+- `GET /dashboard/simulation` serves the static experiment dashboard.
+- `POST /admin/simulations` starts a bounded experiment (`202`; `409` while a
+  worker is active; `422` for a request outside the resource budget).
+- `GET /admin/simulations/{job_id}` reports persisted queue/run/cancel/failure
+  state and completed day count.
+- `POST /admin/simulations/{job_id}/cancel` requests cooperative cancellation.
+- `GET /admin/simulations/{job_id}/report.json` and `.csv` download a completed
+  result. Responses use private no-store caching.
+
+The start body is `{ "experiment": { "scenario": { "days": 3, "shops": 2,
+"products": 1 }, "seed": 42, "replications": 2,
+"strategies": ["A", "B", "C", "D"], "allocation_solver": "cp_sat",
+"search_seconds": 0.1, "ablations": true }, "sensitivity": null }`.
+Scenario fields are validated and bounded by Pydantic. The optional sensitivity
+object selects one supported factor and value. API work is capped at eight
+replications, 30 days, .5 seconds per solver and a total 12,000
+shop/product/day/strategy workload units; each worker has an eight-minute
+wall-clock limit and only one worker may run across server processes. All
+routes require `X-Admin-Token`. Results are synthetic, and worker DB URLs are
+overridden with job-local SQLite files. See `SIMULATION.md` for metric and
+strategy contracts and `EVALUATION_REPORT.md` for measured examples.
+
+Status responses have this shape:
+
+```json
+{
+  "id": "<experiment UUID>",
+  "state": "queued | running | cancelling | cancelled | completed | failed",
+  "completed_days": 0,
+  "total_days": 24,
+  "current_run": null,
+  "error": null
+}
+```
+
+A completed report JSON has top-level `synthetic`, `validated`, `config`,
+`control`, `forecast_model`, `strategies`, `units`, `runs`, `summary`,
+`paired_differences`, optional `sensitivity`, and `process_peak_rss_bytes`.
+Each run carries strategy and seed, shared-world fingerprint, metric values,
+solver diagnostics, inventory/financial validation and (for D) Phase 5–7
+execution audit. Summary metrics carry `n`, `mean`, `median`, `stddev`, and
+`ci95`; paired differences also include eligible `relative_change_pct`.
+Unavailable values are JSON `null`. CSV exports include per-run and aggregate
+values, units, synthetic provenance, confidence limits and sample count.

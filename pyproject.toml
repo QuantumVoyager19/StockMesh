@@ -22,6 +22,7 @@ dependencies = [
     "python-multipart>=0.0.20",
     "rapidfuzz>=3.10",
     "scikit-learn>=1.6",
+    "scipy>=1.10",
     "uvicorn[standard]>=0.34",
     "xgboost-cpu>=2.1",
 ]
@@ -51,7 +52,7 @@ voice = [
 where = ["src"]
 
 [tool.setuptools.package-data]
-stockmesh = ["static/*.html"]
+stockmesh = ["static/*.html", "static/*.js", "static/*.css", "static/leaflet/*", "static/leaflet/images/*", "static/chartjs/*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

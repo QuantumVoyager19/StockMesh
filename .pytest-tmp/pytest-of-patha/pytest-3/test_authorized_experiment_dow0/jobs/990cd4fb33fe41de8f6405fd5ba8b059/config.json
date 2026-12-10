@@ -1,0 +1,32 @@
+{
+  "experiment": {
+    "scenario": {
+      "name": "normal",
+      "days": 1,
+      "shops": 2,
+      "products": 1,
+      "participation": 1.0,
+      "freight_paise_per_km": 50,
+      "sourcing_radius_km": 8.0,
+      "platform_fee_rate": "0.01",
+      "minimum_margin": "0.02",
+      "supplier_moq": 1,
+      "vehicle_capacity_packs": 160,
+      "forecast_multiplier": 1.0,
+      "opening_budget_paise": 350000
+    },
+    "seed": 42,
+    "replications": 1,
+    "strategies": [
+      "A",
+      "D"
+    ],
+    "allocation_solver": "cp_sat",
+    "search_seconds": 0.1,
+    "ablations": false
+  },
+  "sensitivity": {
+    "factor": "participation",
+    "value": "0"
+  }
+}

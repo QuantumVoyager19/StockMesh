@@ -1,0 +1,40 @@
+:root { color-scheme: light; font: 15px/1.45 "Segoe UI", sans-serif; color: #17212b; background: #f3f6f8; }
+* { box-sizing: border-box; }
+body { max-width: 1440px; padding: 24px 20px 48px; margin: auto; }
+header, #geo-connect, .map-heading, .legend { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+header { align-items: end; }
+h1,h2,p { margin: 0; }
+h1 { font-size: 30px; }
+h2 { font-size: 18px; }
+p, label { color: #40545e; }
+a { color: #145e4e; }
+.panel { background: white; border: 1px solid #dbe5e9; border-radius: 12px; padding: 16px; }
+#geo-connect { align-items: end; justify-content: flex-start; margin: 20px 0; }
+label { display: grid; gap: 4px; font-size: 13px; }
+input, select, textarea { font: inherit; color: #17212b; border: 1px solid #bdcbd2; border-radius: 7px; padding: 7px 8px; background: white; min-width: 0; }
+button { background: #176b58; border: 1px solid #176b58; color: white; font: inherit; font-weight: 600; border-radius: 7px; padding: 7px 12px; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.secondary { color: #145e4e; background: white; }
+.map-layout { display: grid; grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); align-items: start; gap: 16px; }
+.filters { display: grid; gap: 10px; }
+.dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px; }
+.map-panel { min-width: 0; }
+fieldset { border: 1px solid #dbe5e9; border-radius: 7px; margin: 0; }
+fieldset label { display: flex; align-items: center; gap: 6px; margin: 3px 0; }
+#geo-map { height: clamp(330px, 62vh, 700px); border-radius: 8px; border: 1px solid #dbe5e9; background-color: #eaf3f0;
+  background-image: linear-gradient(#d5e6e1 1px, transparent 1px), linear-gradient(90deg, #d5e6e1 1px, transparent 1px);
+  background-size: 32px 32px; }
+.map-heading { align-items: center; margin-bottom: 10px; }
+.legend { justify-content: flex-start; font-size: 12px; padding: 8px 0; color: #41545e; }
+.dash { border-bottom: 1px dashed #40545e; }
+textarea { width: 100%; margin: 6px 0; }
+details { margin: 8px 0; }
+.table-scroll { overflow-x: auto; max-height: 320px; }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: 13px; }
+caption { text-align: left; font-weight: 600; padding: 6px 0; }
+th, td { border-bottom: 1px solid #e8edf0; padding: 7px; }
+.geo-mark { display: grid; place-items: center; border: 2px solid white; border-radius: 50%; color: white; font: bold 13px "Segoe UI", sans-serif; box-shadow: 0 1px 6px #25483d80; }
+.geo-arrow { display: grid; place-items: center; font-size: 15px; text-shadow: 0 0 3px white; }
+.error { color: #9f3020; }
+:focus-visible { outline: 2px solid #176b58; outline-offset: 2px; }
+@media (max-width: 850px) { body { padding: 16px 10px; } .map-layout { grid-template-columns: minmax(0, 1fr); } .filters { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); } #geo-map { height: clamp(320px, 48vh, 650px); } }

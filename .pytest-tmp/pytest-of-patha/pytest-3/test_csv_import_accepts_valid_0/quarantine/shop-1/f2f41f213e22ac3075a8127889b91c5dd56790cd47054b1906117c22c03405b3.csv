@@ -1,0 +1,2 @@
+source_sku,sale_date,quantity_sold,unit,sales_amount,validation_errors
+UNKNOWN,2026-05-01,1,pack,nan,source_sku: no product in this shop

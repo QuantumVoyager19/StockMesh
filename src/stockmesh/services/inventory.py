@@ -1,4 +1,5 @@
 import hashlib
+from contextlib import nullcontext
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
@@ -75,6 +76,8 @@ def apply_inventory_operation(
     *,
     idempotency_key: str | None = None,
     note: str | None = None,
+    connection=None,
+    managed_reservation: bool = False,
 ):
     """Apply one stock-ledger change atomically and return the new stock snapshot."""
     amount = _quantity(quantity)
@@ -115,7 +118,12 @@ def apply_inventory_operation(
         f"{operation}|{amount.normalize()}|{note or ''}".encode("utf-8")
     ).hexdigest()
 
-    with database.transaction() as connection:
+    with (database.transaction() if connection is None else nullcontext(connection)) as connection:
+        if operation == "release" and not managed_reservation and not database.is_sqlite:
+            database.execute(
+                connection, "SELECT shop_product_id FROM inventory WHERE shop_product_id = ? FOR UPDATE",
+                (shop_product_id,),
+            ).fetchone()
         if idempotency_key:
             existing = _existing_idempotency_record(
                 database, connection, shop_product_id, idempotency_key
@@ -161,12 +169,21 @@ def apply_inventory_operation(
                 (amount, shop_product_id, amount),
             )
         else:
+            protected = Decimal(0)
+            if not managed_reservation:
+                row = database.execute(
+                    connection,
+                    "SELECT COALESCE(SUM(reserved_ticks), 0) AS ticks "
+                    "FROM execution_lines WHERE source_product_id = ? AND reserved_ticks > 0",
+                    (shop_product_id,),
+                ).fetchone()
+                protected = _quantity(row["ticks"]) / 1000
             update = database.execute(
                 connection,
                 "UPDATE inventory SET reserved_stock = reserved_stock - ?, "
                 "updated_at = CURRENT_TIMESTAMP "
                 "WHERE shop_product_id = ? AND reserved_stock >= ?",
-                (amount, shop_product_id, amount),
+                (amount, shop_product_id, amount + protected),
             )
 
         if update.rowcount != 1:
@@ -231,11 +248,14 @@ def create_purchase_order(
     quantity,
     expected_at: str,
     order_number: str,
+    *,
+    connection=None,
+    unit_cost: Decimal | None = None,
 ):
     amount = _quantity(quantity)
     if not amount.is_finite() or amount <= 0:
         raise ValueError("Purchase quantity must be finite and positive")
-    with database.transaction() as connection:
+    with (database.transaction() if connection is None else nullcontext(connection)) as connection:
         product = database.execute(
             connection,
             "SELECT shop_id FROM shop_products WHERE shop_product_id = ?",
@@ -255,10 +275,10 @@ def create_purchase_order(
             connection,
             "INSERT INTO incoming_purchases "
             "(shop_id, shop_product_id, order_number, quantity_ordered, "
-            "quantity_received, ordered_at, expected_at, status) "
-            "VALUES (?, ?, ?, ?, 0, CURRENT_TIMESTAMP, ?, 'confirmed') "
+            "quantity_received, ordered_at, expected_at, status, unit_cost) "
+            "VALUES (?, ?, ?, ?, 0, CURRENT_TIMESTAMP, ?, 'confirmed', ?) "
             "RETURNING purchase_id",
-            (shop_id, shop_product_id, order_number, amount, expected_at),
+            (shop_id, shop_product_id, order_number, amount, expected_at, unit_cost),
         )
         purchase_row = cursor.fetchone()
         return {
@@ -278,6 +298,8 @@ def receive_purchase(
     quantity,
     *,
     idempotency_key: str,
+    connection=None,
+    managed_receipt: bool = False,
 ):
     amount = _quantity(quantity)
     if not amount.is_finite() or amount <= 0:
@@ -285,14 +307,19 @@ def receive_purchase(
     if not idempotency_key or not idempotency_key.strip():
         raise ValueError("Idempotency key cannot be blank")
 
-    with database.transaction() as connection:
+    with (database.transaction() if connection is None else nullcontext(connection)) as connection:
+        lock = "" if database.is_sqlite else " FOR UPDATE"
         purchase = database.execute(
             connection,
-            "SELECT * FROM incoming_purchases WHERE purchase_id = ?",
+            "SELECT * FROM incoming_purchases WHERE purchase_id = ?" + lock,
             (purchase_id,),
         ).fetchone()
         if purchase is None:
             raise InventoryNotFound(f"Purchase order not found: {purchase_id}")
+        if not managed_receipt and database.execute(
+            connection, "SELECT line_id FROM execution_lines WHERE purchase_id = ?", (purchase_id,)
+        ).fetchone():
+            raise InventoryOperationError("This purchase order requires the shipment delivery workflow")
         note = f"Receipt for purchase order {purchase_id}"
         request_hash = hashlib.sha256(
             f"purchase|{amount.normalize()}|{note}".encode("utf-8")

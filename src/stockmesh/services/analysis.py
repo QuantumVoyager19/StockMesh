@@ -1,5 +1,5 @@
 import math
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -14,6 +14,8 @@ from stockmesh.db.database import Database, PROJECT_ROOT
 from stockmesh.forecasting.forecast import SUPPORTED_HORIZONS, forecast_demand
 from stockmesh.forecasting.persistence import load_selected_model
 from stockmesh.preprocessing.units import is_indivisible_unit
+from stockmesh.services.geo_snapshots import record_geo_snapshot
+from stockmesh.services.replay_clock import replay_clock
 
 
 MODEL_DIRECTORY = PROJECT_ROOT / "artifacts" / "models"
@@ -86,7 +88,8 @@ def analyze_shop_inventory(
 ) -> dict:
     if requested_horizon_days not in SUPPORTED_HORIZONS:
         raise ValueError(f"Horizon must be one of {SUPPORTED_HORIZONS}")
-    today = date.today()
+    clock = replay_clock.get()
+    today = clock.now().date() if clock else date.today()
 
     with database.connection() as connection:
         shop = database.execute(
@@ -122,7 +125,7 @@ def analyze_shop_inventory(
         ).fetchall()
         product_rows = list(products)
 
-    model, method = _load_model()
+    model, method = (None, "moving_average") if clock else _load_model()
     analyses = []
     for product in product_rows:
         product_id = product["shop_product_id"]
@@ -206,6 +209,10 @@ def analyze_shop_inventory(
             category_code=category_codes.get(product["category"], 0),
             event_dates=event_dates,
         )
+        if clock and clock.forecast_multiplier != 1:
+            forecast["predicted_demand"] *= clock.forecast_multiplier
+            for day_forecast in forecast["daily"]:
+                day_forecast["predicted_demand"] *= clock.forecast_multiplier
         demand_history = history["demand_target"].astype(float).tolist()
         synthetic_flags = [
             str(sale["is_synthetic"]).strip().casefold() in {"true", "1", "yes"}
@@ -367,6 +374,7 @@ def analyze_network_inventory(
     *,
     requested_horizon_days: int = 7,
     service_level: float = 0.95,
+    shop_ids: frozenset[int] | None = None,
 ) -> dict:
     with database.connection() as connection:
         shops = database.execute(
@@ -380,6 +388,7 @@ def analyze_network_inventory(
             service_level=service_level,
         )
         for shop in shops
+        if shop_ids is None or shop["shop_id"] in shop_ids
     ]
     by_product = {}
     recommendations = []
@@ -528,8 +537,19 @@ def analyze_shop_unmet_demand(database: Database, shop_id: int) -> dict:
     return {"shop_id": shop_id, "products": products, "neighborhood": neighborhood}
 
 
-def refresh_alerts(database: Database, shop_id: int) -> int:
-    report = analyze_shop_inventory(database, shop_id)
+def refresh_alerts(database: Database, shop_id: int, *, requested_horizon_days: int = 7) -> int:
+    clock = replay_clock.get()
+    captured = clock.now().astimezone(timezone.utc) if clock else datetime.now(timezone.utc)
+    with database.connection() as connection:
+        movement_versions = {
+            row["shop_product_id"]: row["movement_version"]
+            for row in database.execute(
+                connection, "SELECT p.shop_product_id, COALESCE(MAX(m.movement_id), 0) AS movement_version "
+                "FROM shop_products p LEFT JOIN inventory_movements m USING (shop_product_id) "
+                "WHERE p.shop_id = ? GROUP BY p.shop_product_id", (shop_id,),
+            ).fetchall()
+        }
+    report = analyze_shop_inventory(database, shop_id, requested_horizon_days=requested_horizon_days)
     created = 0
     with database.transaction() as connection:
         database.execute(
@@ -541,6 +561,8 @@ def refresh_alerts(database: Database, shop_id: int) -> int:
             (shop_id,),
         )
         for item in report["products"]:
+            record_geo_snapshot(database, connection, item, captured,
+                                movement_versions.get(item["shop_product_id"], 0))
             database.execute(
                 connection,
                 "INSERT INTO forecasts "
