@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import pytest
@@ -61,6 +62,17 @@ def test_sale_reservation_and_release_preserve_available_stock(tmp_path):
     released = apply_inventory_operation(database, 11, "release", 2)
     assert released["reserved_stock"] == Decimal("3")
     assert released["available_stock"] == Decimal("3")
+
+
+def test_historical_synthetic_sale_retains_its_day_and_provenance(tmp_path):
+    db = make_database(tmp_path)
+    when = datetime(2026, 10, 4, 9, tzinfo=timezone.utc)
+    for _ in range(2):
+        apply_inventory_operation(db, 11, 'sale', 2, idempotency_key='historical-sale', recorded_at=when, synthetic=True)
+    with db.connection() as connection:
+        row = db.execute(connection, 'SELECT sale_date, quantity_sold, sales_amount, is_synthetic FROM historical_sales').fetchone()
+        assert tuple(row) == ('2026-10-04', 2, 20, 1)
+        assert db.execute(connection, 'SELECT occurred_at FROM inventory_movements').fetchone()[0].startswith('2026-10-04 09:00:00')
 
 
 def test_idempotency_prevents_duplicate_changes_and_rejects_key_reuse(tmp_path):

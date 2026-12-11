@@ -6,8 +6,7 @@ export async function verifyAnalytics({ cdp, evaluate, until, base, scratch, req
   await cdp("Page.navigate", { url: base + "/dashboard/analytics" });
   await until(() => evaluate("document.readyState === 'complete' && typeof Chart === 'function'"), "analytics dashboard");
   const token = JSON.stringify(process.env.STOCKMESH_GEO_BROWSER_TOKEN);
-  await evaluate("(() => { const scope = document.querySelector('#bi-scope'); scope.value = 'admin'; " +
-    "scope.dispatchEvent(new Event('change')); document.querySelector('#bi-token').value = " + token +
+  await evaluate("(() => { document.querySelector('#bi-token').value = " + token +
     "; document.querySelector('#bi-access').requestSubmit(); })()");
   await until(() => evaluate("document.querySelector('#bi-metrics').innerText.includes('₹1,131.00')"),
     "reconciled overview metrics");

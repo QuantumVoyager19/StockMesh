@@ -7,6 +7,7 @@
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/geo-assets/business-dashboard.css">
   <script src="/geo-assets/chartjs/chart.umd.min.js" defer></script>
+  <script src="/geo-assets/shop-session.js"></script>
   <script type="module" src="/geo-assets/business-dashboard.js"></script>
 </head>
 <body>
@@ -15,12 +16,18 @@
     <nav aria-label="Dashboard navigation"><a href="/dashboard">Inventory dashboard</a><a href="/dashboard/map">Network map</a><a href="/dashboard/simulation">Digital twin</a></nav>
   </header>
   <main>
-    <form id="bi-access" class="panel access" aria-label="Report access">
-      <label>Audience<select id="bi-scope"><option value="shop">Shop</option><option value="admin">Administrator</option></select></label>
-      <label>Shop ID<input id="bi-shop" type="number" min="1" value="1"></label>
-      <label>API credential<input id="bi-token" type="password" autocomplete="off" required></label>
-      <button type="submit">Load report</button>
-    </form>
+    <div>
+      <a href="/login" data-shop-sign-in hidden>Sign in to your shop</a>
+      <button type="button" class="secondary" data-shop-logout hidden>Sign out</button>
+    </div>
+    <details>
+      <summary>Administrator access</summary>
+      <form id="bi-access" class="panel access" aria-label="Administrator report access">
+        <label>Shop ID (optional)<input id="bi-shop" type="number" min="1"></label>
+        <label>Administrator token<input id="bi-token" type="password" autocomplete="off" required></label>
+        <button type="submit">Load administrator report</button>
+      </form>
+    </details>
     <div class="layout">
       <aside class="panel filters">
         <h2>Report filters</h2>

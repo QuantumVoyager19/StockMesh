@@ -67,8 +67,10 @@ function params(offset = page) {
   return query;
 }
 
-function authorize(who) {
-  return who.admin ? { "X-Admin-Token": who.token } : { "Authorization": "Bearer " + who.token };
+function requestReport(who, path, options = {}) {
+  return who.admin
+    ? fetch(path, { ...options, headers: { "X-Admin-Token": who.token }, cache: "no-store" })
+    : StockMeshSession.request(path, options);
 }
 
 async function responseError(response) {
@@ -90,9 +92,7 @@ async function load() {
   get("metadata").textContent = "";
   const query = params().toString();
   try {
-    const result = await fetch(who.prefix + "/" + selected + "?" + query, {
-      headers: authorize(who), cache: "no-store", signal
-    });
+    const result = await requestReport(who, who.prefix + "/" + selected + "?" + query, { signal });
     if (!result.ok) throw new Error(await responseError(result));
     const body = await result.json();
     if (signal.aborted || who !== credentials || section() !== selected) return;
@@ -244,22 +244,21 @@ function showTrend() {
   });
 }
 
-get("scope").addEventListener("change", () => {
-  get("shop").required = get("scope").value === "shop";
-  get("shop").value = get("shop").required ? "1" : "";
-});
-get("scope").dispatchEvent(new Event("change"));
-get("access").addEventListener("submit", event => {
-  event.preventDefault();
-  const admin = get("scope").value === "admin";
-  const token = get("token").value;
-  credentials = { admin, token, prefix: admin ? "/admin/analytics" : "/shops/" + Number(get("shop").value) + "/analytics" };
-  get("token").value = "";
+function connect(who) {
+  credentials = who;
   get("refresh").disabled = false;
   clearTimeout(timer);
   page = 0;
   load();
+}
+get("access").addEventListener("submit", event => {
+  event.preventDefault();
+  connect({ admin: true, token: get("token").value, prefix: "/admin/analytics" });
+  get("token").value = "";
 });
+StockMeshSession.current().then(session => {
+  if (session && !credentials) connect({ admin: false, prefix: `/shops/${session.shop_id}/analytics` });
+}).catch(error => notice(error.message, true));
 get("refresh").addEventListener("click", load);
 for (const id of ["start", "end", "product", "category", "supplier", "type", "status", "horizon", "interval", "compare"]) {
   get(id).addEventListener(id === "category" || id === "supplier" ? "input" : "change", schedule);
@@ -273,7 +272,7 @@ get("export").addEventListener("click", async () => {
   const who = credentials, kind = get("export-type").value || section();
   get("export").disabled = true;
   try {
-    const result = await fetch(who.prefix + "/reports/" + kind + ".csv?" + loadedQuery, { headers: authorize(who), cache: "no-store" });
+    const result = await requestReport(who, who.prefix + "/reports/" + kind + ".csv?" + loadedQuery);
     if (!result.ok) throw new Error(await responseError(result));
     const blob = await result.blob();
     if (who !== credentials) return;

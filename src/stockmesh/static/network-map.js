@@ -78,8 +78,9 @@ function query(kind) {
 }
 
 async function fetchJSON(path, who, options = {}) {
-  const headers = who.admin ? { "X-Admin-Token": who.token } : { Authorization: `Bearer ${who.token}` };
-  const reply = await fetch(path, { ...options, cache: "no-store", headers: { ...headers, ...options.headers } });
+  const reply = who.admin
+    ? await fetch(path, { ...options, cache: "no-store", headers: { "X-Admin-Token": who.token, ...options.headers } })
+    : await StockMeshSession.request(path, options);
   const body = await reply.json();
   if (!reply.ok) throw new Error(typeof body.detail === "string" ? body.detail : `Request failed (${reply.status})`);
   return body;
@@ -265,18 +266,10 @@ function render() {
   }
 }
 
-get("scope").addEventListener("change", () => {
-  const admin = get("scope").value === "admin";
-  get("shop").disabled = admin;
-  get("radius").disabled = !admin;
-});
-get("scope").dispatchEvent(new Event("change"));
-get("connect").addEventListener("submit", event => {
-  event.preventDefault();
-  const admin = get("scope").value === "admin", shop = Number(get("shop").value);
-  credentials = { admin, token: get("token").value, prefix: admin ? "/admin/geo" : `/shops/${shop}/geo` };
-  get("token").value = "";
-  get("preview-panel").hidden = !admin;
+function connect(who) {
+  credentials = who;
+  get("radius").disabled = !who.admin;
+  get("preview-panel").hidden = !who.admin;
   get("preview-json").value = "";
   get("rejections").replaceChildren();
   get("refresh").disabled = false;
@@ -285,7 +278,15 @@ get("connect").addEventListener("submit", event => {
   firstFit = false;
   render();
   load();
+}
+get("connect").addEventListener("submit", event => {
+  event.preventDefault();
+  connect({ admin: true, token: get("token").value, prefix: "/admin/geo" });
+  get("token").value = "";
 });
+StockMeshSession.current().then(session => {
+  if (session && !credentials) connect({ admin: false, prefix: `/shops/${session.shop_id}/geo` });
+}).catch(error => status(error.message, true));
 get("refresh").addEventListener("click", load);
 for (const id of filters) get(id).addEventListener("change", schedule);
 get("name").addEventListener("input", schedule);

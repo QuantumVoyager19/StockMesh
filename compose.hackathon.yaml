@@ -1,0 +1,59 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stockmesh_hackathon
+      POSTGRES_USER: stockmesh_demo
+      POSTGRES_PASSWORD: ${STOCKMESH_HACKATHON_DB_PASSWORD:?Run scripts/start_hackathon_demo.py}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, stockmesh_demo, -d, stockmesh_hackathon]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.hackathon
+    image: ${STOCKMESH_HACKATHON_IMAGE:-stockmesh-hackathon:local}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://stockmesh_demo:${STOCKMESH_HACKATHON_DB_PASSWORD:?Run scripts/start_hackathon_demo.py}@db:5432/stockmesh_hackathon
+      STOCKMESH_ADMIN_TOKEN: ${STOCKMESH_HACKATHON_ADMIN_TOKEN:?Run scripts/start_hackathon_demo.py}
+      STOCKMESH_PROJECT_ROOT: /app
+      STOCKMESH_SPATIAL_BACKEND: haversine
+      STOCKMESH_DEMO_MODE: 'false'
+      STOCKMESH_SCHEDULER_ENABLED: 'false'
+      STOCKMESH_SECURE_COOKIES: ${STOCKMESH_SECURE_COOKIES:-false}
+      STOCKMESH_PUBLIC_ORIGIN: ${STOCKMESH_PUBLIC_ORIGIN:-}
+      PYTHONPATH: /workspace/src
+      OMP_NUM_THREADS: '2'
+      OPENBLAS_NUM_THREADS: '2'
+      TZ: Asia/Kolkata
+    ports:
+      - '127.0.0.1:${STOCKMESH_HACKATHON_PORT:-8003}:8000'
+    volumes:
+      - ./src:/workspace/src:ro
+      - ./scripts:/workspace/scripts:ro
+      - ./db/migrations:/app/db/migrations:ro
+      - ./artifacts/models:/workspace/reference-model:ro
+      - models:/app/artifacts/models
+      - outputs:/app/data
+      - whisper:/home/stockmesh/.cache/whisper
+      - paddle:/home/stockmesh/.paddleocr
+volumes:
+  database:
+    name: stockmesh-hackathon-db-${STOCKMESH_HACKATHON_DATE:?Run scripts/start_hackathon_demo.py}
+  outputs:
+    name: stockmesh-hackathon-files-${STOCKMESH_HACKATHON_DATE:?Run scripts/start_hackathon_demo.py}
+  models:
+    name: stockmesh-hackathon-models-${STOCKMESH_HACKATHON_DATE:?Run scripts/start_hackathon_demo.py}
+  whisper:
+    name: stockmesh-hackathon-whisper
+  paddle:
+    name: stockmesh-hackathon-paddle

@@ -56,7 +56,7 @@ def finance_report(lines, snapshots, balances, flows, days, events, period, filt
                 if group_completed:
                     sums["completed_revenue"] += product
                     sums["eligible_recovery"] += bool(product)
-                    if buyer and product and not due and not refund_due and not amounts.get("credit") and not amounts.get("refund"):
+                    if product and not due and not refund_due and not amounts.get("credit") and not amounts.get("refund"):
                         sums["recovered"] += product
                         sums["known_recovery"] += 1
                     costs = terms.get("inventory_versions", {}).get(str(line["source_product_id"]), {})
@@ -87,7 +87,8 @@ def finance_report(lines, snapshots, balances, flows, days, events, period, filt
         paid_scope = {"obligations", "outstanding", "refund_due", "settled", "freight", "platform", "refund", "credit"}
         private = key in paid_scope and shop is not None and not sums["buyer_lines"]
         return metric(key, label, None if private else sums[key], "paise", basis, source, description,
-                      reason="Settlement and freight details require the receiving shop scope" if private else None,
+                      reason=("Settlement and freight details require the receiving shop scope" if records else
+                              "No receiving shipment lines qualify for this report") if private else None,
                       observed=len(records), observation="shipment lines with ledger entries", **kwargs)
 
     metrics = [

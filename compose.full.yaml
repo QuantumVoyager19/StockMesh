@@ -1,0 +1,11 @@
+services:
+  api:
+    build:
+      dockerfile: Dockerfile.media
+    image: stockmesh-media:local
+    environment:
+      STOCKMESH_WHISPER_MODEL: ${STOCKMESH_WHISPER_MODEL:-base}
+    volumes:
+      - ./data/experiments:/app/data/experiments
+      - whisper_model_cache:/home/stockmesh/.cache/whisper
+      - paddle_model_cache:/home/stockmesh/.paddleocr

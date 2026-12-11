@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/geo-assets/business-dashboard.css">
   <link rel="stylesheet" href="/geo-assets/simulation.css">
   <script src="/geo-assets/chartjs/chart.umd.min.js" defer></script>
+  <script src="/geo-assets/shop-session.js"></script>
   <script type="module" src="/geo-assets/simulation.js"></script>
 </head>
 <body>
@@ -15,6 +16,7 @@
     <div><p class="brand">StockMesh</p><h1>Digital twin</h1></div>
     <nav aria-label="Dashboard navigation">
       <a href="/dashboard">Inventory</a><a href="/dashboard/map">Network map</a><a href="/dashboard/analytics">Business analytics</a>
+      <button type="button" class="secondary" data-shop-logout hidden>Sign out</button>
     </nav>
   </header>
   <main class="layout simulation-layout">

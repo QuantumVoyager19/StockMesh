@@ -5,6 +5,7 @@ const money = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR
 const percent = new Intl.NumberFormat("en-IN", { style: "percent", maximumFractionDigits: 2 });
 let token, id, timer, generation = 0, report, chart;
 const terminal = new Set(["completed", "cancelled", "failed"]);
+StockMeshSession.current().catch(error => notice(error.message, true));
 
 function make(tag, text, className) {
   const node = document.createElement(tag);

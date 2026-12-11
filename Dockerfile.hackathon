@@ -1,0 +1,4 @@
+FROM stockmesh-media:local
+USER root
+RUN python -m pip install --no-cache-dir 'pwdlib[argon2]>=0.2,<1'
+USER stockmesh

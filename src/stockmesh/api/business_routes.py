@@ -1,12 +1,13 @@
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse, Response
 
 from stockmesh.analytics.business_exports import report_csv
 from stockmesh.analytics.business_report import business_report
 from stockmesh.analytics.business_schemas import BusinessReport, ReportFilters, SectionName
+from stockmesh.api.auth import ShopBearer
 from stockmesh.api.geo_routes import PrivateMapRoute
 from stockmesh.db.database import Database
 
@@ -23,7 +24,7 @@ def business_router(database, admin_access, shop_access):
     admin = "/admin/analytics"
     shops = "/shops/{shop_id}/analytics"
 
-    def authenticated_shop(request: Request, shop_id: int, authorization: str | None = Header(default=None)):
+    def authenticated_shop(request: Request, shop_id: int, authorization: ShopBearer):
         shop_access(request, shop_id, authorization, None)
         return shop_id
 

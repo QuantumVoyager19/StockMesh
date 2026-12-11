@@ -43,12 +43,12 @@
     <nav aria-label="Dashboard navigation"><a href="/dashboard/map">Network map</a> · <a href="/dashboard/analytics">Business analytics</a> · <a href="/dashboard/simulation">Digital twin</a> · <a href="/docs">API documentation</a></nav>
   </header>
   <form id="connect-form">
-    <label>Shop ID<input id="shop-id" type="number" min="1" value="1" required></label>
-    <label>Shop API key<input id="api-key" type="password" autocomplete="off" placeholder="Bearer key" required></label>
-    <button id="load-button" type="submit">Load shop data</button>
-    <button id="refresh-button" type="button">Refresh analysis and alerts</button>
+    <strong id="shop-name"></strong>
+    <button id="load-button" type="submit" disabled>Reload shop data</button>
+    <button id="refresh-button" type="button" disabled>Refresh analysis and alerts</button>
+    <button type="button" data-shop-logout hidden>Sign out</button>
   </form>
-  <div id="status" class="status" role="status">Enter a shop ID and API key to load the dashboard.</div>
+  <div id="status" class="status" role="status">Loading your shop dashboard…</div>
   <section id="metrics" class="metrics" aria-live="polite"></section>
   <div class="grid">
     <section class="panel">
@@ -89,11 +89,13 @@
       <tbody id="model-rows"></tbody>
     </table>
   </section>
+  <script src="/geo-assets/shop-session.js"></script>
   <script>
     const form = document.getElementById("connect-form");
     const statusBox = document.getElementById("status");
     const loadButton = document.getElementById("load-button");
     const refreshButton = document.getElementById("refresh-button");
+    let shopId;
     const number = value => Number(value || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
     const addCell = (row, value) => {
       const cell = document.createElement("td");
@@ -104,11 +106,8 @@
       statusBox.textContent = message;
       statusBox.classList.toggle("error", isError);
     };
-    async function fetchJson(url, key, method = "GET") {
-      const response = await fetch(url, {
-        method,
-        headers: { Authorization: `Bearer ${key}` }
-      });
+    async function fetchJson(url, method = "GET") {
+      const response = await StockMeshSession.request(url, { method });
       if (!response.ok) {
         const detail = await response.json().catch(() => ({}));
         throw new Error(detail.detail || `Request failed (${response.status})`);
@@ -146,19 +145,16 @@
         body.appendChild(row);
       });
     }
-    form.addEventListener("submit", async event => {
-      event.preventDefault();
-      const shopId = document.getElementById("shop-id").value;
-      const key = document.getElementById("api-key").value.trim();
+    async function loadShop() {
       loadButton.disabled = true;
       setStatus("Loading shop inventory, unmet-demand summaries, and alerts…");
       try {
         const [report, unmet, alerts, sales, model] = await Promise.all([
-          fetchJson(`/shops/${shopId}/analysis?horizon_days=7`, key),
-          fetchJson(`/shops/${shopId}/unmet-demand/analysis`, key),
-          fetchJson(`/shops/${shopId}/alerts`, key),
-          fetchJson(`/shops/${shopId}/sales?limit=50`, key),
-          fetchJson(`/shops/${shopId}/model-evaluation`, key)
+          fetchJson(`/shops/${shopId}/analysis?horizon_days=7`),
+          fetchJson(`/shops/${shopId}/unmet-demand/analysis`),
+          fetchJson(`/shops/${shopId}/alerts`),
+          fetchJson(`/shops/${shopId}/sales?limit=50`),
+          fetchJson(`/shops/${shopId}/model-evaluation`)
         ]);
         renderMetrics(report, unmet, alerts);
         renderRows("inventory-rows", report.products, [
@@ -231,21 +227,30 @@
       } finally {
         loadButton.disabled = false;
       }
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (shopId) loadShop();
     });
     refreshButton.addEventListener("click", async () => {
-      const shopId = document.getElementById("shop-id").value;
-      const key = document.getElementById("api-key").value.trim();
       refreshButton.disabled = true;
       setStatus("Refreshing inventory analysis, forecasts, and alerts…");
       try {
-        await fetchJson(`/shops/${shopId}/alerts/refresh`, key, "POST");
-        form.requestSubmit();
+        await fetchJson(`/shops/${shopId}/alerts/refresh`, "POST");
+        await loadShop();
       } catch (error) {
         setStatus(error.message, true);
       } finally {
         refreshButton.disabled = false;
       }
     });
+    StockMeshSession.current().then(session => {
+      if (!session) return location.replace("/login");
+      shopId = session.shop_id;
+      document.getElementById("shop-name").textContent = session.name;
+      refreshButton.disabled = false;
+      loadShop();
+    }).catch(error => setStatus(error.message, true));
   </script>
 </body>
 </html>

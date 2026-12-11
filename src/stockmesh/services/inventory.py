@@ -1,6 +1,6 @@
 import hashlib
 from contextlib import nullcontext
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 
 from stockmesh.db.database import Database
@@ -78,6 +78,8 @@ def apply_inventory_operation(
     note: str | None = None,
     connection=None,
     managed_reservation: bool = False,
+    recorded_at: datetime | None = None,
+    synthetic: bool = False,
 ):
     """Apply one stock-ledger change atomically and return the new stock snapshot."""
     amount = _quantity(quantity)
@@ -114,9 +116,12 @@ def apply_inventory_operation(
         "release": "reservation_release",
         "waste": "waste",
     }[operation]
-    request_hash = hashlib.sha256(
-        f"{operation}|{amount.normalize()}|{note or ''}".encode("utf-8")
-    ).hexdigest()
+    signature = f"{operation}|{amount.normalize()}|{note or ''}"
+    if recorded_at is not None or synthetic:
+        if recorded_at is not None and recorded_at.utcoffset() is None:
+            raise ValueError("Recorded inventory time must carry a timezone")
+        signature += f"|{recorded_at}|{synthetic}"
+    request_hash = hashlib.sha256(signature.encode("utf-8")).hexdigest()
 
     with (database.transaction() if connection is None else nullcontext(connection)) as connection:
         if operation == "release" and not managed_reservation and not database.is_sqlite:
@@ -203,7 +208,7 @@ def apply_inventory_operation(
             connection,
             "INSERT INTO inventory_movements "
             "(shop_product_id, movement_type, quantity_delta, reserved_delta, "
-            "idempotency_key, request_hash, note) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "idempotency_key, request_hash, note, occurred_at) VALUES (?, ?, ?, ?, ?, ?, ?, COALESCE(?, CURRENT_TIMESTAMP))",
             (
                 shop_product_id,
                 movement_type,
@@ -212,6 +217,7 @@ def apply_inventory_operation(
                 idempotency_key,
                 request_hash,
                 note,
+                recorded_at,
             ),
         )
         if operation == "sale":
@@ -226,16 +232,17 @@ def apply_inventory_operation(
                 connection,
                 "INSERT INTO historical_sales "
                 "(shop_product_id, sale_date, quantity_sold, sales_amount, is_synthetic) "
-                "VALUES (?, ?, ?, ?, 0) "
+                "VALUES (?, ?, ?, ?, ?) "
                 "ON CONFLICT (shop_product_id, sale_date) DO UPDATE SET "
                 "quantity_sold = historical_sales.quantity_sold + excluded.quantity_sold, "
                 "sales_amount = COALESCE(historical_sales.sales_amount, 0) "
-                "+ excluded.sales_amount, is_synthetic = FALSE",
+                "+ excluded.sales_amount, is_synthetic = historical_sales.is_synthetic AND excluded.is_synthetic",
                 (
                     shop_product_id,
-                    date.today().isoformat(),
+                    (recorded_at.date() if recorded_at is not None else date.today()).isoformat(),
                     amount,
                     amount * _quantity(price["selling_price"]),
+                    synthetic,
                 ),
             )
         return _snapshot(database, connection, shop_product_id)

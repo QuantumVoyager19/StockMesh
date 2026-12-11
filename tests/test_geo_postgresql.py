@@ -20,7 +20,7 @@ def test_postgresql_spatial_upgrade_and_backend_agreement(monkeypatch):
     with db.connection() as connection:
         assert db.execute(connection, "SELECT to_regclass('shops') AS present").fetchone()["present"] is None
     monkeypatch.setenv("STOCKMESH_SPATIAL_BACKEND", "haversine")
-    assert migrate(db) == ["001", "002", "003", "004", "005", "006", "007"]
+    assert migrate(db) == ["001", "002", "003", "004", "005", "006", "007", "009"]
     with db.transaction() as connection:
         db.executemany(connection, "INSERT INTO shops (name, city, latitude, longitude) VALUES (?, 'Pune', ?, ?)", [
             ("[SYNTHETIC] Donor", 18.5204, 73.8567), ("[SYNTHETIC] Receiver", 18.531, 73.846),

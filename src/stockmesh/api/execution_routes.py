@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 
+from stockmesh.api.auth import ShopBearer
 from stockmesh.api.execution_schemas import (
     ApprovalRequest, AuditEvent, CommandResult, DeliveryRequest, DispatchGrantResponse, DisputeRequest, LineRequest,
     ProposalRequest, ResolutionRequest, ReturnRequest, RevisionRequest, SettlementRequest,
@@ -24,7 +25,7 @@ def execution_router(database, admin_access, shop_access):
     shops = "/shops/{shop_id}/execution/transactions"
 
     def authenticated_shop(
-        request: Request, shop_id: int, authorization: str | None = Header(default=None),
+        request: Request, shop_id: int, authorization: ShopBearer,
     ) -> str:
         # Lifecycle writes require the real shop credential, even in SQLite demo mode.
         shop_access(request, shop_id, authorization, None)

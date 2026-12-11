@@ -15,6 +15,14 @@ def test_api_requires_shop_key_and_limits_access_to_its_shop(tmp_path, monkeypat
     app = create_app(database)
     client = TestClient(app)
 
+    specification = client.get("/openapi.json").json()
+    assert specification["components"]["securitySchemes"]["ShopKey"]["scheme"] == "bearer"
+    for path in ("/shops/{shop_id}", "/shops/{shop_id}/geo/businesses", "/shops/{shop_id}/analytics",
+                 "/shops/{shop_id}/execution/transactions"):
+        operation = specification["paths"][path]["get"]
+        assert operation["security"] == [{"ShopKey": []}]
+        assert not any(param["name"].lower() == "authorization" for param in operation.get("parameters", []))
+
     unauthorized = client.get("/shops/1")
     assert unauthorized.status_code == 401
     key_response = client.post(

@@ -154,6 +154,7 @@ def test_auth_scoped_settlement_csv_filters_and_baseline(completed):
         own = client.get(f"/shops/{donor}/analytics/finance", headers=owner).json()
         assert all("obligations_paise" not in line["values"] for line in own["sections"][0]["records"])
         assert next(line for line in own["sections"][0]["metrics"] if line["key"] == "outstanding")["value"] is None
+        assert next(line for line in own["sections"][0]["metrics"] if line["key"] == "capital_recovered")["value"] == "113100"
         assert client.get("/admin/analytics?start=2020-01-01&end=2020-10-01", headers=ADMIN).status_code == 422
         procurement = client.get("/admin/analytics/procurement?supplier=absent", headers=ADMIN).json()
         savings = next(line for line in procurement["sections"][0]["metrics"] if line["key"] == "procurement_savings")
@@ -165,6 +166,18 @@ def test_auth_scoped_settlement_csv_filters_and_baseline(completed):
         rows = list(csv.DictReader(io.StringIO(exported.text)))
         assert next(row for row in rows if row["row_type"] == "metric" and row["key"] == "obligations")["value"] == "129598"
         assert all(row["source"] and row["from"] for row in rows)
+
+
+def test_approval_duration_excludes_inconsistent_legacy_timestamps(completed):
+    db, _ = completed
+    with db.transaction() as connection:
+        db.execute(connection, "UPDATE execution_approvals SET decided_epoch = "
+                   "(SELECT t.created_epoch - 1 FROM execution_transactions t "
+                   "WHERE t.transaction_id = execution_approvals.transaction_id)")
+    report = business_report(db, ReportFilters(), section="transactions")
+    assert get_metric(report, "transactions", "approved").value == 1
+    timing = get_metric(report, "transactions", "approval_time")
+    assert timing.value is None and timing.coverage.observed == 0
 
 
 def test_partial_damage_returns_and_refund_are_posted_once(lifecycle):
@@ -271,3 +284,13 @@ def test_native_postgresql_report(tmp_path, monkeypatch):
     assert get_metric(report, "finance", "obligations").value == result["obligations_paise"]
     assert get_metric(report, "transactions", "redistributed").value == 39
     assert get_metric(report, "inventory", "on_hand", product=1001).value == 120
+    from stockmesh.services.inventory import apply_inventory_operation
+
+    with db.connection() as connection:
+        donor = db.execute(connection, 'SELECT shop_product_id FROM shop_products WHERE shop_id=1 AND canonical_product_id=1001').fetchone()
+    sale = apply_inventory_operation(db, donor['shop_product_id'], 'sale', 1, idempotency_key='postgres-sale-boolean')
+    assert sale['current_stock'] > 0
+    with db.connection() as connection:
+        stored = db.execute(connection, 'SELECT is_synthetic FROM historical_sales WHERE shop_product_id=? AND sale_date=CURRENT_DATE',
+                            (donor['shop_product_id'],)).fetchone()
+        assert stored['is_synthetic'] is False

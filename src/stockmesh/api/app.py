@@ -10,13 +10,14 @@ from typing import Literal
 
 from fastapi import Depends, FastAPI, File, Header, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import HTMLResponse, JSONResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from stockmesh.db.database import Database
 from stockmesh.db.migrate import migrate
 from stockmesh.db.seed import seed_demo_data
 from stockmesh.api.business_routes import business_router
+from stockmesh.api.auth import PRIVATE, ShopBearer, find_shop_session, router as auth_router, verify_csrf
 from stockmesh.api.execution_routes import execution_router
 from stockmesh.api.geo_routes import geo_router
 from stockmesh.api.simulation_routes import simulation_router
@@ -111,12 +112,12 @@ def _admin_access(
 def _shop_access(
     request: Request,
     shop_id: int,
-    authorization: str | None = Header(default=None),
+    authorization: ShopBearer,
     x_shop_id: int | None = Header(default=None, alias="X-Shop-Id"),
 ) -> None:
     database = _database(request)
-    if authorization and authorization.startswith("Bearer "):
-        token = authorization.removeprefix("Bearer ").strip()
+    if authorization:
+        token = authorization.credentials.strip()
         if token:
             digest = hashlib.sha256(token.encode("utf-8")).hexdigest()
             with database.connection() as connection:
@@ -128,6 +129,15 @@ def _shop_access(
                 ).fetchone()
             if key is not None and key["shop_id"] == shop_id:
                 return
+        raise HTTPException(status_code=401, detail="A valid shop API key is required")
+
+    session = find_shop_session(request)
+    if session is not None:
+        if session['shop_id'] != shop_id:
+            raise HTTPException(status_code=403, detail="This session belongs to a different shop")
+        if request.method not in {'GET', 'HEAD', 'OPTIONS'}:
+            verify_csrf(request)
+        return
 
     allow_demo_header = (
         request.app.state.demo_mode
@@ -135,7 +145,7 @@ def _shop_access(
     )
     if allow_demo_header and x_shop_id == shop_id:
         return
-    raise HTTPException(status_code=401, detail="A valid shop API key is required")
+    raise HTTPException(status_code=401, detail="Sign in or provide a valid shop API key")
 
 
 def _ensure_shop(database: Database, shop_id: int):
@@ -212,6 +222,7 @@ def create_app(database: Database | None = None) -> FastAPI:
         app.state.database.demo_mode and configured_demo_mode in {"true", "1", "yes"}
     )
     migrate(app.state.database)
+    app.include_router(auth_router)
     app.include_router(execution_router(_database, _admin_access, _shop_access))
     app.include_router(geo_router(_database, _admin_access, _shop_access))
     app.include_router(business_router(_database, _admin_access, _shop_access))
@@ -263,10 +274,13 @@ def create_app(database: Database | None = None) -> FastAPI:
             "database": "sqlite" if db.is_sqlite else "postgresql",
         }
 
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
     @app.get("/dashboard", response_class=HTMLResponse)
-    def dashboard():
+    def dashboard(request: Request):
+        if find_shop_session(request) is None:
+            return RedirectResponse('/login', headers=PRIVATE)
         html_path = Path(__file__).resolve().parents[1] / "static" / "dashboard.html"
-        return html_path.read_text(encoding="utf-8")
+        return HTMLResponse(html_path.read_text(encoding="utf-8"), headers=PRIVATE)
 
     @app.get("/shops/{shop_id}")
     def get_shop(

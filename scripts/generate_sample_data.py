@@ -156,19 +156,21 @@ def as_timestamp(day, hour=12):
     return datetime.combine(day, time(hour), tzinfo=INDIA_TZ).isoformat()
 
 
-def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
+def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT, *,
+                     first_day=FIRST_DAY, profiles=SHOP_PROFILES, events=EVENTS,
+                     assortments=None, name_prefix="", snapshot_targets=None):
     output_dir.mkdir(parents=True, exist_ok=True)
     rng = random.Random(seed)
     products = all_products()
-    final_day = FIRST_DAY + timedelta(days=day_count - 1)
+    final_day = first_day + timedelta(days=day_count - 1)
 
     shops = []
-    for shop_id, profile in enumerate(SHOP_PROFILES, start=1):
+    for shop_id, profile in enumerate(profiles, start=1):
         city, tier, _, latitude, longitude = profile
         shops.append(
             {
                 "shop_id": shop_id,
-                "name": f"{city} Neighborhood Market {shop_id:02}",
+                "name": f"{name_prefix}{city} Neighborhood Market {shop_id:02}",
                 "city": city,
                 "timezone": "Asia/Kolkata",
                 "latitude": f"{latitude + rng.uniform(-0.02, 0.02):.6f}",
@@ -195,9 +197,9 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
     unmet_id = 1
     snapshot_timestamp = as_timestamp(final_day, 23)
 
-    for event_date, (event_name, _) in EVENTS.items():
-        if FIRST_DAY <= event_date <= final_day:
-            for shop_id, *_ in enumerate(SHOP_PROFILES, start=1):
+    for event_date, (event_name, _) in events.items():
+        if first_day <= event_date <= final_day:
+            for shop_id, *_ in enumerate(profiles, start=1):
                 event_calendar.append(
                     {
                         "shop_id": shop_id,
@@ -208,11 +210,13 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
                 )
 
     for shop_id, (_, _, shop_multiplier, *_rest) in enumerate(
-        SHOP_PROFILES, start=1
+        profiles, start=1
     ):
         for product_index, product in enumerate(products, start=1):
             shop_product_id = shop_id * 1000 + product_index
             canonical_id = product["canonical_product_id"]
+            if assortments is not None and canonical_id not in assortments[shop_id - 1]:
+                continue
             average_demand = product["average_daily_demand"] * shop_multiplier
             lead_time_days = 2 + (shop_id + product_index) % 6
             reorder_point = max(1, math.ceil(average_demand * lead_time_days * 1.1))
@@ -262,7 +266,7 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
                     "movement_type": "initial_stock",
                     "quantity_delta": opening_stock,
                     "reserved_delta": 0,
-                    "occurred_at": as_timestamp(FIRST_DAY - timedelta(days=1)),
+                    "occurred_at": as_timestamp(first_day - timedelta(days=1)),
                     "idempotency_key": f"initial-{shop_product_id}",
                     "note": "Synthetic opening stock",
                     "is_synthetic": "true",
@@ -271,7 +275,7 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
             movement_id += 1
 
             for day_offset in range(day_count):
-                current_day = FIRST_DAY + timedelta(days=day_offset)
+                current_day = first_day + timedelta(days=day_offset)
 
                 still_pending = []
                 for order in pending_orders:
@@ -318,7 +322,7 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
                     )
                     movement_id += 1
 
-                event_name, event_factor = EVENTS.get(current_day, ("", 1.0))
+                event_name, event_factor = events.get(current_day, ("", 1.0))
                 weekend_factor = 1.2 if current_day.weekday() >= 5 else 1.0
                 seasonal_factor = 1.0 + 0.12 * math.sin(
                     2 * math.pi * day_offset / 180
@@ -426,6 +430,19 @@ def generate_dataset(output_dir=OUTPUT_DIR, seed=SEED, day_count=DAY_COUNT):
                     pending_orders.append(order)
                     purchase_id += 1
 
+            planned_stock = (snapshot_targets or {}).get((shop_id, canonical_id))
+            if planned_stock is not None:
+                for order in pending_orders:
+                    order["status"] = "cancelled"
+                if stock != planned_stock:
+                    movements.append({
+                        "movement_id": movement_id, "shop_product_id": shop_product_id, "shop_id": shop_id,
+                        "movement_type": "adjustment", "quantity_delta": planned_stock - stock, "reserved_delta": 0,
+                        "occurred_at": snapshot_timestamp, "idempotency_key": f"scenario-stock-{shop_product_id}",
+                        "note": "Synthetic closing stock count for the hackathon scenario", "is_synthetic": "true",
+                    })
+                    movement_id += 1
+                stock = planned_stock
             if reserved == 0 and stock > 4 and rng.random() < 0.15:
                 reserved = min(stock, max(1, round(stock * 0.05)))
                 movements.append(

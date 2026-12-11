@@ -25,7 +25,9 @@ def transaction_report(lines, events, approvals, balances, period, filters, shop
             if start <= event["occurred_epoch"] < end:
                 stage_events[event["event_type"]].add(tx)
     reached = Counter(row["state"] for row in cohort.values())
-    approvals_duration = [approvals[tx] - row["created_epoch"] for tx, row in cohort.items() if tx in approvals]
+    approved_count = sum(tx in approvals for tx in cohort)
+    approvals_duration = [approvals[tx] - row["created_epoch"] for tx, row in cohort.items()
+                          if tx in approvals and approvals[tx] >= row["created_epoch"]]
     completed = stage_events["transaction_completed"]
     counted_return, accepted, durations = defaultdict(list), defaultdict(list), []
     verified = handovers(events)
@@ -70,7 +72,7 @@ def transaction_report(lines, events, approvals, balances, period, filters, shop
 
     metrics = [
         count("proposals", "Proposals created", len(cohort), "Distinct transaction groups created within the period."),
-        count("approved", "Proposals fully approved", sum(tx in approvals for tx in cohort),
+        count("approved", "Proposals fully approved", approved_count,
               "Created-window cohort approved by every participant on its current version by period end."),
         count("cohort_dispatched", "Created-cohort groups dispatched", len(cohort_dispatches),
               "Created-window groups with at least one dispatch by period end."),
@@ -94,7 +96,10 @@ def transaction_report(lines, events, approvals, balances, period, filters, shop
                "Created-window groups completed by period end ÷ groups created in the same window.",
                observed=len(completed & cohort.keys()), eligible=len(cohort), observation="proposal groups"),
         metric("approval_time", "Mean approval hours", ratio(sum(approvals_duration), len(approvals_duration) * 3600),
-               "hours", "recorded", "execution_approvals", "Hours from proposal creation to its final current-version approval.",
+               "hours", "recorded", "execution_approvals",
+               "Hours from proposal creation to its final current-version approval. Excludes approvals dated before creation.",
+               reason="No approved proposal with a valid creation-to-approval timeline." if not approvals_duration else None,
+               partial=len(approvals_duration) < approved_count,
                observed=len(approvals_duration), eligible=len(cohort), observation="proposal groups"),
         metric("delivery_time", "Mean verified delivery hours", ratio(sum(durations), len(durations) * 3600),
                "hours", "recorded", "execution_events", "Dispatch to complete acceptance. Includes fully accepted shipments only.",

@@ -3,10 +3,11 @@ from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from fastapi.routing import APIRoute
 
+from stockmesh.api.auth import ShopBearer
 from stockmesh.api.geo_schemas import GeoCollection, HeatFilters, MapFilters, PreviewRequest, TransactionFilters
 from stockmesh.db.database import Database
 from stockmesh.optimization.logistics_schemas import Coordinates
@@ -37,7 +38,7 @@ def geo_router(database, admin_access, shop_access):
     Heat = Annotated[HeatFilters, Query()]
     Transactions = Annotated[TransactionFilters, Query()]
 
-    def authenticated_shop(request: Request, shop_id: int, authorization: str | None = Header(default=None)) -> int:
+    def authenticated_shop(request: Request, shop_id: int, authorization: ShopBearer) -> int:
         shop_access(request, shop_id, authorization, None)
         return shop_id
 

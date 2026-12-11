@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Sign in | StockMesh</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.5 system-ui, sans-serif; color: #172c32; background: #eef4f2; }
+    body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 20px; box-sizing: border-box; }
+    main { width: min(100%, 25rem); box-sizing: border-box; padding: clamp(24px, 6vw, 38px); background: #fff; border: 1px solid #d8e4df; border-radius: 16px; box-shadow: 0 8px 32px #183b2b12; }
+    h1 { margin: 0; line-height: 1.2; letter-spacing: -.035em; }
+    p { margin: 8px 0 24px; color: #435961; }
+    form { display: grid; gap: 16px; }
+    label { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; }
+    input, button { font: inherit; min-height: 44px; border-radius: 8px; box-sizing: border-box; }
+    input { width: 100%; padding: 8px 12px; border: 1px solid #8ea39a; }
+    button { border: 0; color: #fff; font-weight: 700; background: #146653; cursor: pointer; }
+    button:hover { background: #0e5141; }
+    button:disabled { opacity: .7; cursor: wait; }
+    :focus-visible { outline: 3px solid #087d6b; outline-offset: 3px; }
+    #login-status { color: #a32824; margin: 0; font-size: .9rem; }
+    nav { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 24px; font-size: .85rem; }
+    a { color: #146653; }
+  </style>
+  <script defer src="/geo-assets/login.js"></script>
+</head>
+<body>
+  <main>
+    <h1>StockMesh</h1>
+    <p>Sign in to your shop dashboard.</p>
+    <form id="login-form" method="post" action="/auth/login">
+      <label>Username<input id="username" name="username" autocomplete="username" maxlength="64" required autofocus></label>
+      <label>Password<input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+      <p id="login-status" role="alert" hidden></p>
+      <button type="submit">Sign in</button>
+    </form>
+    <nav aria-label="Administrator tools"><a href="/dashboard/map">Administrator map</a><a href="/dashboard/analytics">Administrator analytics</a><a href="/docs">API docs</a></nav>
+  </main>
+</body>
+</html>

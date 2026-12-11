@@ -98,8 +98,11 @@ def run(db, request, now):
     assert all(not line.in_transit and not line.reserved for line in final.lines)
     assert charged == paid and sum(line.outstanding_paise for line in final.lines) == 0
     return {
-        "data": "synthetic", "phase_1_candidates": len(candidates.candidates),
-        "transfer_and_procurement_quantities": {line.source_kind: line.quantity for line in final.lines},
+        "data": "synthetic", "transaction_id": transaction_id, "phase_1_candidates": len(candidates.candidates),
+        "transfer_and_procurement_quantities": {
+            kind: sum(line.quantity for line in final.lines if line.source_kind == kind)
+            for kind in sorted({line.source_kind for line in final.lines})
+        },
         "routes": len({line.route_id for line in final.lines}),
         "independent_shop_approvals": shops, "reserved_quantity": sum(line.reserved for line in reserved.lines),
         "in_transit_after_dispatch": sum(line.in_transit for line in in_transit.lines),

@@ -130,6 +130,43 @@ provenance and upserts alerts without duplicates.
 
 ## Docker Compose: PostgreSQL and API
 
+To run the dashboards, API, and OCR/speech endpoints on a single local address,
+configure `.env` as described below and start the full configuration:
+
+```powershell
+docker compose -f compose.yaml -f compose.full.yaml up --build -d
+```
+
+Open `http://localhost:8000`. The inventory dashboard links to the network map,
+business analytics, digital twin, and API documentation on the same address.
+
+For the reproducible hackathon demonstration, run:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\start_hackathon_demo.py
+```
+
+This starts a separate PostgreSQL-backed synthetic demo with a shop login at
+`http://localhost:8003/login`. Its API image adds Argon2 to the existing media
+image. The dated volumes retain the dataset and forecast artifacts. See the
+[demo walkthrough and verification report](FINAL_DEMO_READINESS_REPORT.md).
+
+The demo launcher creates one account per shop and prints the path to the
+local credential file. For the December 10 demo, display it in PowerShell with:
+
+```powershell
+Get-Content "$env:LOCALAPPDATA\StockMesh\Hackathon\2026-12-10\shop-auth\shop-logins.json" -Raw |
+    ConvertFrom-Json | Format-Table username, shop_id, password -AutoSize
+```
+
+Shop sessions expire after eight hours. The map and analytics open in the
+signed-in shop's scope. Administrator access still uses `X-Admin-Token`, and
+programmatic shop access still accepts bearer API keys. The media routes on
+the same origin also accept shop sessions with `X-CSRF-Token` from
+`GET /auth/session` for write requests. HTTPS requests receive Secure cookies.
+For TLS termination in front of the API, set `STOCKMESH_SECURE_COOKIES=true`
+and configure the trusted HTTPS origin as `STOCKMESH_PUBLIC_ORIGIN` if needed.
+
 The included Compose configuration starts PostgreSQL and the FastAPI
 container, applies migrations, and loads the synthetic fixture before the API
 starts. PostgreSQL data is kept in the named `stockmesh-postgres-data` volume;

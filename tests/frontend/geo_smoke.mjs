@@ -57,7 +57,8 @@ try {
     }
     if (message.method === "Network.requestWillBeSent") requests.push(message.params.request.url);
     if (message.method === "Network.responseReceived" && message.params.response.status >= 400) {
-      failed.push([message.params.response.status, message.params.response.url]);
+      const {status, url} = message.params.response;
+      if (status !== 401 || !url.endsWith("/auth/session")) failed.push([status, url]);
     }
     if (message.id) {
       const entry = pending.get(message.id);
@@ -81,8 +82,6 @@ try {
   await until(() => evaluate('!!document.querySelector("#geo-map.leaflet-container")'), "Leaflet initialization");
   assert.ok(await evaluate('typeof L.heatLayer === "function" && typeof L.markerClusterGroup === "function"'));
   await evaluate(`(() => {
-    const scope = document.querySelector('#geo-scope');
-    scope.value = 'admin'; scope.dispatchEvent(new Event('change'));
     document.querySelector('#geo-token').value = ${JSON.stringify(process.env.STOCKMESH_GEO_BROWSER_TOKEN)};
     document.querySelector('#geo-connect').requestSubmit();
   })()`);
@@ -120,7 +119,7 @@ try {
   await cdp("Emulation.setDeviceMetricsOverride", { width: 420, height: 900, deviceScaleFactor: 1, mobile: false });
   await until(() => evaluate(`innerWidth === 420 && document.documentElement.scrollWidth <= 420 && document.querySelector('#geo-map').clientHeight >= 300`), "420px layout without horizontal overflow");
   await evaluate(`document.querySelector('a[href="/dashboard"]').click()`);
-  await until(() => evaluate(`location.pathname === '/dashboard' && !!document.querySelector('a[href="/dashboard/map"]')`), "inventory dashboard and return link");
+  await until(() => evaluate(`location.pathname === '/login' && !!document.querySelector('a[href="/dashboard/map"]')`), "shop dashboard login and return link");
   assert.deepEqual(exceptions, []);
   assert.deepEqual(failed, []);
   assert.ok(requests.every(url => url.startsWith(base) || url.startsWith("data:") || url === "about:blank"));
